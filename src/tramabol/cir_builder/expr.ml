@@ -20,6 +20,17 @@ open Syntax
 
 (* --- *)
 
+(** Conditions with their logical structure, translated into branches. *)
+type 'f logical_condition =
+  | Constant of bool
+  | Test of 'f condition
+  | Negation of 'f logical_condition
+  | Conjunction of 'f logical_condition * 'f logical_condition
+  | Disjunction of 'f logical_condition * 'f logical_condition
+  | Equivalence of 'f logical_condition * 'f logical_condition
+
+(* --- *)
+
 let error e = Error (NEL.one e)
 
 let rec resolve_data_reference ~loc ?(subscripts = []) env qn =
@@ -298,3 +309,61 @@ let rec resolve_condition env
   | Ok (Expr _ | Omitted _)
   | Error () ->
       error unsupported
+
+let resolve_selection_object env
+    (subject: selection_subject or_error with_loc)
+    (obj: selection_object or_error with_loc) =
+  let negate negated c = if negated then Negation c else c in
+  let resolve_condition c loc = resolve_condition env (Ok c &@ loc) in
+  match ~&subject, ~&obj with
+  | _, Ok SelAny ->
+      Ok (Constant true)
+  | Ok SubjectValue subject, Ok SelValue { negated; value } ->
+      let+ subject = resolve_arithmetic_expression env subject
+      and+ value = resolve_arithmetic_expression env value in
+      negate negated @@ comparison subject value Equal
+  | Ok SubjectValue subject,
+    Ok SelRange { sel_range_negated; sel_range_start; sel_range_stop;
+                  sel_range_alphabet = None } ->
+      let+ subject = resolve_arithmetic_expression env subject
+      and+ low = resolve_arithmetic_expression env sel_range_start
+      and+ high = resolve_arithmetic_expression env sel_range_stop in
+      negate sel_range_negated @@
+      Conjunction (Negation (comparison subject low Less),
+                   Negation (comparison subject high Greater))
+  | Ok SubjectValue _, Ok SelCond c ->
+      resolve_condition c ~@obj
+  | Ok SubjectConst b, Ok SelCond c ->
+      let+ c = resolve_condition c ~@obj in
+      negate (not b) c
+  | Ok SubjectCond s, Ok SelCond c ->
+      let+ s = resolve_condition s ~@subject
+      and+ c = resolve_condition c ~@obj in
+      Equivalence (s, c)
+  | Ok SubjectConst b, Ok SelConst b' ->
+      Ok (Constant (b = b'))
+  | Ok SubjectCond s, Ok SelConst b ->
+      let+ s = resolve_condition s ~@subject in
+      negate (not b) s
+  | _ ->
+      error @@ Unsupported { stuff = Selection; loc = ~@obj }
+
+(** Note: mismatching numbers of subjects and objects are reported by the
+    typechecker. *)
+let resolve_selection env subjects selection =
+  let rec conjunction subjects objects =
+    match subjects, objects with
+    | s :: subjects, o :: objects ->
+        let+ c = resolve_selection_object env s o
+        and+ cs = conjunction subjects objects in
+        Some (Option.fold cs ~none:c ~some:(fun c' -> Conjunction (c, c')))
+    | _ ->
+        Ok None
+  in
+  let+ c =
+    disjunction selection ~f:begin fun objects ->
+      let+ c = conjunction subjects objects in
+      Option.value c ~default:(Constant true)
+    end
+  in
+  Option.value c ~default:(Constant false)

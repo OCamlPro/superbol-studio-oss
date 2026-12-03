@@ -80,7 +80,7 @@ and loop_exits =
 type 'f loop_level =
   {
     level_init: ('f straight_statement with_loc, errors) result option;
-    level_until: ('f logical_condition, errors) result;
+    level_until: ('f Expr.logical_condition, errors) result;
     level_step: ('f straight_statement with_loc, errors) result option;
   }
 
@@ -144,8 +144,11 @@ let goto ~loc label =
 
 (** Closes the current block with branches on [condition], without opening any
     new block. *)
-let rec branch_on ~loc condition ~if_true ~if_false acc =
+let rec branch_on ~loc (condition: _ Expr.logical_condition)
+    ~if_true ~if_false acc =
   match condition with
+  | Constant c ->
+      end_block acc ~terminator:(goto ~loc (if c then if_true else if_false))
   | Test condition ->
       end_block acc
         ~terminator:(Ok (IR_branch { condition; if_true; if_false } &@ loc))
@@ -159,6 +162,14 @@ let rec branch_on ~loc condition ~if_true ~if_false acc =
       let next, acc = reserve_label acc in
       branch_on ~loc a ~if_true ~if_false:next acc |> open_at next |>
       branch_on ~loc b ~if_true ~if_false
+  | Equivalence (a, b) ->
+      let a_true, acc = reserve_label acc in
+      let a_false, acc = reserve_label acc in
+      branch_on ~loc a ~if_true:a_true ~if_false:a_false acc |>
+      open_at a_true |>
+      branch_on ~loc b ~if_true ~if_false |>
+      open_at a_false |>
+      branch_on ~loc b ~if_true:if_false ~if_false:if_true
 
 let branch ~loc condition ~if_true ~if_false acc =
   match condition with
@@ -226,6 +237,25 @@ let translate_if_statement { env; _ } visitor stmt acc =
   translate_statements visitor ~&stmt.then_branch |>
   switch_block ~terminator:goto_join ~next:if_false |>
   translate_statements visitor ~&stmt.else_branch |>
+  switch_block ~terminator:goto_join ~next:join
+
+(** WHEN phrases are tested in order. *)
+let translate_evaluate_statement { env; _ } visitor stmt acc =
+  let loc = ~@stmt in
+  let join, acc = reserve_label acc in
+  let goto_join = goto ~loc join in
+  List.fold_left begin fun acc { eval_selection; eval_actions } ->
+    let actions, acc = reserve_label acc in
+    let next, acc = reserve_label acc in
+    let condition =
+      Expr.resolve_selection env ~&stmt.eval_subjects eval_selection
+    in
+    branch ~loc condition ~if_true:actions ~if_false:next acc |>
+    open_at actions |>
+    translate_statements visitor eval_actions |>
+    switch_block ~terminator:goto_join ~next
+  end acc ~&stmt.eval_branches |>
+  translate_statements visitor ~&stmt.eval_otherwise |>
   switch_block ~terminator:goto_join ~next:join
 
 let translate_goto_statement ({ env; _ } as ctx) stmt acc =
@@ -554,8 +584,8 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       | NextSentence ->
           Cobol_common.Visitor.skip @@
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
-      | Add _ | Display _ | Exit _ | GoBack _ | GoTo _ | If _ | Move _
-      | PerformInline _ | PerformTarget _ | Stop _ | Subtract _ ->
+      | Add _ | Display _ | Evaluate _ | Exit _ | GoBack _ | GoTo _ | If _
+      | Move _ | PerformInline _ | PerformTarget _ | Stop _ | Subtract _ ->
           Cobol_common.Visitor.do_children acc
       | _ ->                                         (* explicitly unsupported *)
           Cobol_common.Visitor.skip @@
@@ -564,6 +594,10 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
     method! fold_if' s acc =
       Cobol_common.Visitor.skip @@
       translate_if_statement ctx visitor s acc
+
+    method! fold_evaluate' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_evaluate_statement ctx visitor s acc
 
     method! fold_display' s acc =
       Cobol_common.Visitor.skip @@

@@ -6,8 +6,6 @@
            if I = 1 then
              perform
                display "KO"
-               evaluate I
-                 when 1 display "KO"
-               end-evaluate
+               initialize I
              end-perform
            end-if.

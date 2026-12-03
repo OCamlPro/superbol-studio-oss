@@ -91,6 +91,8 @@ let register_printers () =
         Pretty.print ppf "expression"
     | Scalar s ->
         Pretty.print ppf "operand@ %a" Cobol_procedure.Printer.pp_scalar s
+    | Selection ->
+        Pretty.print ppf "selection@ in@ EVALUATE@ statement"
     | Statement _ ->
         Pretty.print ppf "statement"
     | Subscript s ->

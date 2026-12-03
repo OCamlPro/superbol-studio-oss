@@ -61,6 +61,7 @@ type unsupported_stuff +=
   | Dynamic_table
   | Expression of Cobol_procedure.Types.expr with_loc
   | Scalar of Cobol_procedure.Types.scalar
+  | Selection
   | Statement of Cobol_procedure.Types.statement
   | Subscript of Cobol_procedure.Types.subscript with_loc
   | Variable_length_field
@@ -111,15 +112,6 @@ type error +=
       Cobol_data.Types.error
 
 type errors = error NEL.t
-
-(* --- *)
-
-(** Conditions with their logical structure, translated into branches. *)
-type 'f logical_condition =
-  | Test of 'f condition
-  | Negation of 'f logical_condition
-  | Conjunction of 'f logical_condition * 'f logical_condition
-  | Disjunction of 'f logical_condition * 'f logical_condition
 
 (* --- *)
 
