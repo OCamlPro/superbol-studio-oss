@@ -24,7 +24,7 @@ let builder ~options : builder =
     const_fields = CONST_TABLE.create 42;
   }
 
-let manager: manager =
+let manager ~options : manager =
   Cir_logic.Types.{
     mode = Det_mode;
 
@@ -37,7 +37,7 @@ let manager: manager =
     field_value = Field.access_field_reference;
     data_value = Field.access_data_reference;
 
-    eval_condition = Eval.condition;
+    eval_condition = Eval.condition ~options;
 
     decide = Control.decide;
     decide_int_value = Control.decide_int_value;

@@ -164,8 +164,51 @@ let resolve_scalar_data_reference env (s: scalar with_loc) =
   | LengthOf _ ->
       error @@ Unsupported { stuff = Scalar ~&s; loc = ~@s }
 
+let rec resolve_arithmetic_expression env (e: expr with_loc) =
+  let unsupported = Unsupported { stuff = Expression e; loc = ~@e } in
+  match ~&e with
+  | Atom s ->
+      let+ f = resolve_scalar env (s &@<- e) in
+      Arith_operand f
+  | Unop (UPlus, e) ->
+      resolve_arithmetic_expression env e
+  | Unop (UMinus, e) ->
+      let+ e = resolve_arithmetic_expression env e in
+      Arith_negation e
+  | Unop (UNot, _) ->
+      error unsupported
+  | Binop (left, op, right) ->
+      let* operator = match op with
+        | BPlus -> Ok Plus
+        | BMinus -> Ok Minus
+        | BMul -> Ok Times
+        | BDiv -> Ok Divide
+        | BPow -> Ok Power
+        | BAnd | BOr | BXor -> error unsupported
+      in
+      let+ left = resolve_arithmetic_expression env left
+      and+ right = resolve_arithmetic_expression env right in
+      Arith_binop { left; operator; right; loc = ~@e }
+
 let compare left relation right =
   Test (Cond_compare { left; relation; right })
+
+(** Arithmetic expressions are compared numerically. *)
+let comparison left right relation =
+  match left, right with
+  | Arith_operand left, Arith_operand right ->
+      compare left relation right
+  | _ ->
+      Test (Cond_numeric_compare { left; relation; right })
+
+let relation compare (relop: Cobol_ptree.relop) =
+  match relop with
+  | Eq -> compare Equal
+  | Lt -> compare Less
+  | Gt -> compare Greater
+  | Ne -> Negation (compare Equal)
+  | Ge -> Negation (compare Less)
+  | Le -> Negation (compare Greater)
 
 let resolve_literal ~builder (lit: Cobol_ptree.literal with_loc) =
   let* lit =
@@ -209,26 +252,20 @@ let rec resolve_condition env
   let unsupported = Unsupported { stuff = Condition c; loc = ~@c } in
   match ~&c with
   | Ok Relation (left, relop, right) ->
-      let+ left = resolve_expr env left
-      and+ right = resolve_expr env right in
-      begin match relop with
-        | Eq -> compare left Equal right
-        | Lt -> compare left Less right
-        | Gt -> compare left Greater right
-        | Ne -> Negation (compare left Equal right)
-        | Ge -> Negation (compare left Less right)
-        | Le -> Negation (compare left Greater right)
-      end
+      let+ left = resolve_arithmetic_expression env left
+      and+ right = resolve_arithmetic_expression env right in
+      relation (comparison left right) relop
   | Ok SignCond (subject, sign) ->
-      let+ subject = resolve_expr env subject
+      let+ subject = resolve_arithmetic_expression env subject
       and+ zero =
         Literal.create ~builder:env.builder
           (Cobol_data.Types.Integer_value Z.zero &@<- c)
       in
+      comparison subject (Arith_operand zero) @@
       begin match sign with
-        | SgnPositive -> compare subject Greater zero
-        | SgnNegative -> compare subject Less zero
-        | SgnZero -> compare subject Equal zero
+        | SgnPositive -> Greater
+        | SgnNegative -> Less
+        | SgnZero -> Equal
       end
   | Ok ClassCond (subject, class_) ->
       let* class_test = match class_ with

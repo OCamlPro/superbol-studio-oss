@@ -84,6 +84,8 @@ let register_printers () =
     | Table_index_out_of_bounds { index_given; index_min; index_max } ->
         Pretty.print ppf "Index@ is@ out@ of@ bounds:@;got@ %d,@ expected@ in@ \
                           [%d..%d]" index_given index_min index_max
+    | Division_by_zero ->
+        Pretty.print ppf "Division@ by@ zero"
     | _ ->
         raise Exit
   end

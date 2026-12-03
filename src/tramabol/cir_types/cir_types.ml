@@ -140,6 +140,26 @@ and 'f refmod =
 
 [@@deriving show { with_path = false }]
 
+type 'f arithmetic_expression =
+  | Arith_operand of 'f field_reference
+  | Arith_negation of 'f arithmetic_expression
+  | Arith_binop of
+      {
+        left: 'f arithmetic_expression;
+        operator: arithmetic_binop;
+        right: 'f arithmetic_expression;
+        loc: srcloc [@opaque];
+      }
+
+and arithmetic_binop =
+  | Plus
+  | Minus
+  | Times
+  | Divide
+  | Power
+
+[@@deriving show { with_path = false }]
+
 (** Atomic conditions: logical connectives are expressed with branches. *)
 type 'f condition =
   | Cond_compare of
@@ -147,6 +167,12 @@ type 'f condition =
         left: 'f field_reference;
         relation: relation;
         right: 'f field_reference;
+      }
+  | Cond_numeric_compare of
+      {
+        left: 'f arithmetic_expression;
+        relation: relation;
+        right: 'f arithmetic_expression;
       }
   | Cond_class of
       {

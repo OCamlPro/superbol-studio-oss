@@ -36,10 +36,12 @@ let parse_n_typeck { preproc_options; parser_options; platform; _ } filename =
     Cobol_common.Diagnostics.show_diags ~platform ~exit_on_error:true
   end
 
-let run ~max_steps (typeck_outputs: Cobol_typeck.Outputs.t) =
+let run ~max_steps ~fatal_division_by_zero
+    (typeck_outputs: Cobol_typeck.Outputs.t) =
   let options =
     Cobol_interp.Main.{
       default_options with
+      fatal_division_by_zero;
       run_options = { default_options.run_options with max_steps } }
   in
   match Cobol_interp.Main.run_group ~options typeck_outputs.group with
@@ -66,7 +68,8 @@ let main ?style_renderer ?utf_8 () =
   let file = ref None
   and common, common_args = Superbol_free_lib.Common_args.get ()
   and show_only = ref false
-  and max_steps = ref None in
+  and max_steps = ref None
+  and fatal_division_by_zero = ref false in
   let args =
     common_args @ [
       [],
@@ -79,6 +82,10 @@ let main ?style_renderer ?utf_8 () =
 
       ["max-steps"], Arg.Int (fun n -> max_steps := Some n),
       EZCMD.info ~docv:"N" "Abort execution after $(docv) steps";
+
+      ["fatal-division-by-zero"], Arg.Set fatal_division_by_zero,
+      EZCMD.info "Abort execution on any division by zero in a conditional \
+                  expression";
     ]
   in
   EZCMD.main ~version:Version.version @@
@@ -87,5 +94,6 @@ let main ?style_renderer ?utf_8 () =
     let parser_outputs = parse_n_typeck (common ()) !file in
     if !show_only
     then show parser_outputs
-    else run ~max_steps:!max_steps parser_outputs
+    else run parser_outputs ~max_steps:!max_steps
+        ~fatal_division_by_zero:!fatal_division_by_zero
   end

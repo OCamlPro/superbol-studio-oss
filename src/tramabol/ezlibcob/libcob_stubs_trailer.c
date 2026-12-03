@@ -11,3 +11,11 @@
 /* of this source tree.                                                   */
 /*                                                                        */
 /**************************************************************************/
+
+/* Sign of a decimal number (-1, 0, or 1); libcob has no such function, and
+   mpz_sgn is a macro. */
+value ml_cob_decimal_sign (value d_v)
+{
+	cob_decimal *d = (cob_decimal *)Ptr_val (d_v);
+	return Val_int (mpz_sgn (d->value));
+}

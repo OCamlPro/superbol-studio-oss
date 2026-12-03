@@ -6,4 +6,7 @@
            if I + 1 > 1 and I is boolean then
              display "KO"
            end-if
+           if I b-and 1 = 1 then
+             display "KO"
+           end-if
            stop run.

@@ -29,12 +29,57 @@ let class_test = function
   | Is_alphabetic_lower -> cob_is_lower
   | Is_alphabetic_upper -> cob_is_upper
 
-let condition ~vm (c: _ condition) () : (state * bool, _) result =
+let with_decimal f =
+  let d = CobDecimal.create () in
+  cob_decimal_init d;
+  Fun.protect (fun () -> f d)
+    ~finally:(fun () -> cob_decimal_clear d; CobDecimal.free d)
+
+let decimal_operation = function
+  | Plus -> cob_decimal_add
+  | Minus -> cob_decimal_sub
+  | Times -> cob_decimal_mul
+  | Divide -> cob_decimal_div
+  | Power -> cob_decimal_pow
+
+let is_zero d =
+  cob_decimal_sign d = 0
+
+(** Evaluates [e] into [d]. *)
+let rec arithmetic ~options ~vm d e =
+  match e with
+  | Arith_operand f ->
+      let+ (), f = Field.access_field_reference ~vm f () in
+      cob_decimal_set_field d f
+  | Arith_negation e ->
+      let* () = arithmetic ~options ~vm d e in
+      with_decimal begin fun m ->
+        cob_decimal_set_llint m (S64.of_int64 (-1L));
+        Ok (cob_decimal_mul d m)
+      end
+  | Arith_binop { left; operator; right; loc } ->
+      let* () = arithmetic ~options ~vm d left in
+      with_decimal begin fun d' ->
+        let* () = arithmetic ~options ~vm d' right in
+        if operator = Divide && options.fatal_division_by_zero && is_zero d'
+        then Status.runtime_error ~loc Division_by_zero
+        else Ok (decimal_operation operator d d')
+      end
+
+let condition ~options ~vm (c: _ condition) () : (state * bool, _) result =
   match c with
   | Cond_compare { left; relation; right } ->
       let* (), a = Field.access_field_reference ~vm left () in
       let* (), b = Field.access_field_reference ~vm right () in
       Ok ((), holds relation @@ S32.to_int_unsafe @@ cob_cmp a b)
+  | Cond_numeric_compare { left; relation; right } ->
+      with_decimal begin fun a ->
+        with_decimal begin fun b ->
+          let* () = arithmetic ~options ~vm a left in
+          let+ () = arithmetic ~options ~vm b right in
+          (), holds relation @@ S32.to_int_unsafe @@ cob_decimal_cmp a b
+        end
+      end
   | Cond_class { subject; class_test = t } ->
       let* (), f = Field.access_field_reference ~vm subject () in
       Ok ((), S32.(compare (class_test t f) zero) <> 0)

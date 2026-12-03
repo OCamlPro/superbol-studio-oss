@@ -38,13 +38,13 @@
      7                display "KO"
      8              end-if
   Error: unsupported condition
-  condition.cob:6.14-6.19:
-     3          working-storage section.
-     4          77 I             PIC 9     VALUE 1.
-     5          procedure division.
-     6 >            if I + 1 > 1 and I is boolean then
-  ----                 ^^^^^
+  condition.cob:9.14-9.23:
+     6              if I + 1 > 1 and I is boolean then
      7                display "KO"
      8              end-if
+     9 >            if I b-and 1 = 1 then
+  ----                 ^^^^^^^^^
+    10                display "KO"
+    11              end-if
   Error: unsupported expression
   [1]
