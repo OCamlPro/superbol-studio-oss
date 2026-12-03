@@ -15,7 +15,7 @@ open Ezlibcob.V1
 
 let start () =
   let argv = CArray.create (CPtr Char) 2 in
-  CArray.set argv 0 (CArray.to_ptr (CArray.of_string "main"));
+  CArray.set argv 0 (CArray.to_ptr (CArray.of_string "main\000"));
   CArray.set argv 1 (CPtr.null Char);
   cob_init S32.one (CArray.to_ptr argv)
 
