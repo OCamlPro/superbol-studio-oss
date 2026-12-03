@@ -28,3 +28,23 @@
     13              end-if.
   Error: unsupported statement
   [1]
+  $ tramabol condition.cob
+  condition.cob:6.30-6.40:
+     3          working-storage section.
+     4          77 I             PIC 9     VALUE 1.
+     5          procedure division.
+     6 >            if I + 1 > 1 and I is boolean then
+  ----                                 ^^^^^^^^^^
+     7                display "KO"
+     8              end-if
+  Error: unsupported condition
+  condition.cob:6.14-6.19:
+     3          working-storage section.
+     4          77 I             PIC 9     VALUE 1.
+     5          procedure division.
+     6 >            if I + 1 > 1 and I is boolean then
+  ----                 ^^^^^
+     7                display "KO"
+     8              end-if
+  Error: unsupported expression
+  [1]

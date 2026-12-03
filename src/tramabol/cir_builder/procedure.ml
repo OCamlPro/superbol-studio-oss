@@ -80,7 +80,7 @@ and loop_exits =
 type 'f loop_level =
   {
     level_init: ('f straight_statement with_loc, errors) result option;
-    level_until: ('f condition, errors) result;
+    level_until: ('f logical_condition, errors) result;
     level_step: ('f straight_statement with_loc, errors) result option;
   }
 
@@ -142,9 +142,28 @@ let append_option stmt acc =
 let goto ~loc label =
   Ok (IR_goto label &@ loc)
 
-let branch ~loc condition ~if_true ~if_false =
-  let* condition in
-  Ok (IR_branch { condition; if_true; if_false } &@ loc)
+(** Closes the current block with branches on [condition], without opening any
+    new block. *)
+let rec branch_on ~loc condition ~if_true ~if_false acc =
+  match condition with
+  | Test condition ->
+      end_block acc
+        ~terminator:(Ok (IR_branch { condition; if_true; if_false } &@ loc))
+  | Negation c ->
+      branch_on ~loc c ~if_true:if_false ~if_false:if_true acc
+  | Conjunction (a, b) ->
+      let next, acc = reserve_label acc in
+      branch_on ~loc a ~if_true:next ~if_false acc |> open_at next |>
+      branch_on ~loc b ~if_true ~if_false
+  | Disjunction (a, b) ->
+      let next, acc = reserve_label acc in
+      branch_on ~loc a ~if_true ~if_false:next acc |> open_at next |>
+      branch_on ~loc b ~if_true ~if_false
+
+let branch ~loc condition ~if_true ~if_false acc =
+  match condition with
+  | Ok condition -> branch_on ~loc condition ~if_true ~if_false acc
+  | Error _ as terminator -> end_block ~terminator acc
 
 let implicit_stop ~loc =
   Ok (IR_stop { optional_status = None } &@ loc)
@@ -200,12 +219,10 @@ let translate_if_statement { env; _ } visitor stmt acc =
   let if_true, acc = reserve_label acc in
   let if_false, acc = reserve_label acc in
   let join, acc = reserve_label acc in
-  let branch =
-    let+ condition = Expr.resolve_condition env ~&stmt.condition in
-    IR_branch { condition; if_true; if_false } &@<- stmt
-  in
+  let condition = Expr.resolve_condition env ~&stmt.condition in
   let goto_join = Ok (IR_goto join &@<- stmt) in
-  switch_block ~terminator:branch ~next:if_true acc |>
+  branch ~loc:~@stmt condition ~if_true ~if_false acc |>
+  open_at if_true |>
   translate_statements visitor ~&stmt.then_branch |>
   switch_block ~terminator:goto_join ~next:if_false |>
   translate_statements visitor ~&stmt.else_branch |>
@@ -253,10 +270,10 @@ let loop_with_test_before ~loc ~(body: _ loop_body) ~exit levels acc =
     let test, acc = reserve_label acc in
     let enter, acc = reserve_label acc in
     let step, acc = reserve_step_label level ~test acc in
-    let until = branch ~loc level.level_until ~if_true:exit ~if_false:enter in
     let acc =
       switch_block ~terminator:(goto ~loc test) ~next:test acc |>
-      switch_block ~terminator:until ~next:enter
+      branch ~loc level.level_until ~if_true:exit ~if_false:enter |>
+      open_at enter
     in
     match inner_levels with
     | [] ->
@@ -288,8 +305,8 @@ let rec loop_with_test_after ~loc ~(body: _ loop_body) ~exit
         loop_with_test_after ~loc ~body ~exit:test (l, ls) acc
   in
   let step, acc = reserve_step_label level ~test:start acc in
-  let until = branch ~loc level.level_until ~if_true:exit ~if_false:step in
-  open_at test acc |> end_block ~terminator:until |>
+  open_at test acc |>
+  branch ~loc level.level_until ~if_true:exit ~if_false:step |>
   emit_step ~loc level ~label:step ~next:start
 
 let loop_times { env; _ } ~loc ~(body: _ loop_body) ~exit count acc =

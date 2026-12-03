@@ -140,8 +140,30 @@ and 'f refmod =
 
 [@@deriving show { with_path = false }]
 
-type 'f condition =                 (* WIP implicit equality condition for now *)
-  bool * 'f field_reference * 'f field_reference
+(** Atomic conditions: logical connectives are expressed with branches. *)
+type 'f condition =
+  | Cond_compare of
+      {
+        left: 'f field_reference;
+        relation: relation;
+        right: 'f field_reference;
+      }
+  | Cond_class of
+      {
+        subject: 'f field_reference;
+        class_test: class_test;
+      }
+
+and relation =
+  | Equal
+  | Less
+  | Greater
+
+and class_test =
+  | Is_numeric
+  | Is_alphabetic
+  | Is_alphabetic_lower
+  | Is_alphabetic_upper
 
 [@@deriving show { with_path = false }]
 

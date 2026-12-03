@@ -57,11 +57,11 @@ and resolve_indirect_access_subscripts ~loc env ranges subscripts base_field =
       let* (inner_field, inner_stride) as acc = acc in
       match range with
       | Fixed_range { max } ->
-          let* index = resolve_subscript env subscript in
-          Ok (Table_field { cell_first_field = inner_field;
-                            cell_index_field = index;
-                            cell_stride = inner_stride;
-                            cell_index_max = max }, inner_stride * max)
+          let+ index = resolve_subscript env subscript in
+          Table_field { cell_first_field = inner_field;
+                        cell_index_field = index;
+                        cell_stride = inner_stride;
+                        cell_index_max = max }, inner_stride * max
       | _ ->                                                           (* TODO *)
           Ok acc
     end (Ok (Fixed_field base_field.fixed_field, 1)) rev_ranges rev_subscripts
@@ -138,20 +138,22 @@ let resolve_ident_or_literal env (t: ident_or_literal with_loc) =
 
 let resolve_field_reference = resolve_ident_or_literal               (* alias *)
 
+let resolve_named_field_reference = resolve_data_reference           (* alias *)
+
 let resolve_data_reference env (t: ident_or_literal with_loc) =
   match ~&t with
   | Ident { ident_base; ident_refmod = Some refmod } ->
-      let* { field_ref; field_ref_loc } =
+      let+ { field_ref; field_ref_loc } =
         resolve_base_ident env (ident_base &@<- t)
-      and* refmod = resolve_refmod env refmod in
-      Ok { data_field = field_ref;
-           data_ref_loc = field_ref_loc;
-           data_refmod = Some refmod }
+      and+ refmod = resolve_refmod env refmod in
+      { data_field = field_ref;
+        data_ref_loc = field_ref_loc;
+        data_refmod = Some refmod }
   | _ ->
-      let* { field_ref; field_ref_loc } = resolve_ident_or_literal env t in
-      Ok { data_field = field_ref;
-           data_ref_loc = field_ref_loc;
-           data_refmod = None }
+      let+ { field_ref; field_ref_loc } = resolve_ident_or_literal env t in
+      { data_field = field_ref;
+        data_ref_loc = field_ref_loc;
+        data_refmod = None }
 
 let resolve_scalar_data_reference env (s: scalar with_loc) =
   match ~&s with
@@ -162,12 +164,100 @@ let resolve_scalar_data_reference env (s: scalar with_loc) =
   | LengthOf _ ->
       error @@ Unsupported { stuff = Scalar ~&s; loc = ~@s }
 
-let resolve_condition env
+let compare left relation right =
+  Test (Cond_compare { left; relation; right })
+
+let resolve_literal ~builder (lit: Cobol_ptree.literal with_loc) =
+  let* lit =
+    Result.map_error (NEL.map ~f:(fun e -> Data_error e)) @@
+    Cobol_data.Literal.value lit
+  in
+  Literal.create ~builder lit
+
+let disjunction ~f l =
+  let+ rev_l =
+    List.fold_left (fun acc x -> let+ y = f x and+ acc in y :: acc) (Ok []) l
+  in
+  match rev_l with
+  | [] -> None
+  | c :: cs -> Some (List.fold_left (fun c' c -> Disjunction (c, c')) c cs)
+
+let resolve_condition_name env ~unsupported ~loc ~subscripts
+    (field: Cobol_data.Types.field_definition with_loc)
+    (def: Cobol_data.Types.condition_name with_loc) =
+  let* qn =
+    Option.to_result ~none:(NEL.one unsupported) ~&field.field_qualname
+  in
+  let* var = resolve_named_field_reference env qn ~subscripts ~loc in
+  let value (v: Cobol_ptree.condition_name_value) =
+    let* low = resolve_literal ~builder:env.builder v.condition_name_value in
+    match v.condition_name_through with
+    | None ->
+        Ok (compare var Equal low)
+    | Some high ->
+        let+ high = resolve_literal ~builder:env.builder high in
+        Conjunction (Negation (compare var Less low),
+                     Negation (compare var Greater high))
+  in
+  let* c =
+    disjunction ~f:value ~&def.condition_name_item.condition_name_values
+  in
+  Option.to_result ~none:(NEL.one unsupported) c
+
+let rec resolve_condition env
     (c: Cobol_procedure.Types.condition or_error with_loc) =
+  let unsupported = Unsupported { stuff = Condition c; loc = ~@c } in
   match ~&c with
-  | Ok (Relation (subject, Eq, expr)) ->
-      let* subject = resolve_expr env subject
-      and* expr = resolve_expr env expr in
-      Ok (false, subject, expr)
-  | _ ->
-      error @@ Unsupported { stuff = Condition c; loc = ~@c }
+  | Ok Relation (left, relop, right) ->
+      let+ left = resolve_expr env left
+      and+ right = resolve_expr env right in
+      begin match relop with
+        | Eq -> compare left Equal right
+        | Lt -> compare left Less right
+        | Gt -> compare left Greater right
+        | Ne -> Negation (compare left Equal right)
+        | Ge -> Negation (compare left Less right)
+        | Le -> Negation (compare left Greater right)
+      end
+  | Ok SignCond (subject, sign) ->
+      let+ subject = resolve_expr env subject
+      and+ zero =
+        Literal.create ~builder:env.builder
+          (Cobol_data.Types.Integer_value Z.zero &@<- c)
+      in
+      begin match sign with
+        | SgnPositive -> compare subject Greater zero
+        | SgnNegative -> compare subject Less zero
+        | SgnZero -> compare subject Equal zero
+      end
+  | Ok ClassCond (subject, class_) ->
+      let* class_test = match class_ with
+        | ClassNumeric -> Ok Is_numeric
+        | Alphabetic -> Ok Is_alphabetic
+        | AlphabeticLower -> Ok Is_alphabetic_lower
+        | AlphabeticUpper -> Ok Is_alphabetic_upper
+        | _ -> error unsupported
+      in
+      let+ subject = resolve_expr env subject in
+      Test (Cond_class { subject; class_test })
+  | Ok Expr { payload = Atom ScalarIdent { ident_base = QualIdent qi;
+                                           ident_refmod = None }; _ } ->
+      begin match qi.ident_data_ref.resolved with
+        | Ok Cobol_data.Types.Data_condition { field; def; _ } ->
+            resolve_condition_name env ~unsupported ~loc:~@c
+              ~subscripts:qi.ident_subscripts field def
+        | _ ->
+            error unsupported
+      end
+  | Ok Not c ->
+      let+ c = resolve_condition env c in
+      Negation c
+  | Ok Combined (a, LAnd, b) ->
+      let+ a = resolve_condition env a and+ b = resolve_condition env b in
+      Conjunction (a, b)
+  | Ok Combined (a, LOr, b) ->
+      let+ a = resolve_condition env a and+ b = resolve_condition env b in
+      Disjunction (a, b)
+  | Ok (Expr _ | Omitted _)
+  | Error () ->
+      error unsupported

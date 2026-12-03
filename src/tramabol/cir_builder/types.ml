@@ -114,6 +114,15 @@ type errors = error NEL.t
 
 (* --- *)
 
+(** Conditions with their logical structure, translated into branches. *)
+type 'f logical_condition =
+  | Test of 'f condition
+  | Negation of 'f logical_condition
+  | Conjunction of 'f logical_condition * 'f logical_condition
+  | Disjunction of 'f logical_condition * 'f logical_condition
+
+(* --- *)
+
 module CONST_REF = struct
   type t = Cobol_data.Types.literal_value
   let equal a b = Cobol_data.Types.compare_literal_value a b = 0
