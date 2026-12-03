@@ -50,6 +50,9 @@
   06 OK
   07 OK
   08 OK
+  1 unset
+  2 set
+  3 unset
   Terminated with status: 0
   $ tramabol loops.cob
   03 03
