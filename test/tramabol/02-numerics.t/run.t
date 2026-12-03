@@ -13,6 +13,11 @@
   9223372036854775808
   -9223372036854775809
   Terminated with status: 0
+  $ tramabol fixed.cob
+  -02.5
+  -01.75
+  +12.50
+  Terminated with status: 0
   $ tramabol integers.cob --show
   { module_memory = <cob_module>; module_unit = <opaque>;
     module_data =
@@ -96,7 +101,7 @@
               advancing = true};
             IR_display {
               data_refs =
-              [|{ data_field = (Constant_field "-922337203685477580");
+              [|{ data_field = (Constant_field "-9223372036854775809");
                   data_ref_loc = <opaque>; data_refmod = None }
                 |];
               advancing = true}

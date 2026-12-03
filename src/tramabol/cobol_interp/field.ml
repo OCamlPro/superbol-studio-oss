@@ -165,7 +165,8 @@ let numeric_display_field ?(scale = 0) ~digits i_str =
   let pic = Cobol_data.Picture.fixed_numeric ~sign:with_sign digits scale in
   let data = CPtr.cast UInt8 @@ CArray.to_ptr @@ CArray.of_string i_str in
   let* attr = fixednum_attrs ~constant:true ~pic ~digits ~scale ~sign
-  and* size = Status.lift_ezlibcob_build_error @@ U64.of_int digits in
+  and* size = Status.lift_ezlibcob_build_error @@ U64.of_int @@
+    String.length i_str in
   Ok (CobField.create ~attr ~data ~size)
 
 (** Gives the integer [n] and the smallest [scale] such that [q] equals
