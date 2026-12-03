@@ -72,6 +72,9 @@ tramabol_lib = "version"
 #  dune-stanzas = "(foreign_stubs (language c) (names mapfile_stubs))" 
 #  static-clibs = "unix" 
 [fields]
+dune-project-stanzas = """
+ (allow_empty)
+"""
 dune-flags = "(:standard (:include linking.sexp))"
 dune-stanzas = """
  (modes exe js)

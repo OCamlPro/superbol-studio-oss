@@ -173,7 +173,7 @@ jobs:
         with:
           node-version: '>=22'
           cache: 'npm'
-          cache-dependency-path: '**/package.json'
+          cache-dependency-path: '**/package-lock.json'
         if: matrix.focus != 'build'
 
       - run: make node-deps && npm list

@@ -10,7 +10,8 @@
   (flags (:standard))
   ; use field 'dune-stanzas' to add more stanzas here
   
-  
+   (enabled_if %{env:HAVE_LIBCOB5=true})               ; <- /!\ enabled by default
+
   )
 
 

@@ -78,7 +78,6 @@ dot-gitignore-trailer = """
 /node_modules
 /package-json
 /package.json.prev
-/package-lock.json
 /gnucobol-config
 ATTIC
 /out
@@ -261,7 +260,7 @@ github-workflow-before-opam = """
         with:
           node-version: '>=22'
           cache: 'npm'
-          cache-dependency-path: '**/package.json'
+          cache-dependency-path: '**/package-lock.json'
         if: matrix.focus != 'build'
 
       - run: make node-deps && npm list
