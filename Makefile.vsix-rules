@@ -74,7 +74,12 @@ ifeq ($(TARGET_PLAT),$(BUILD_PLAT))
     rebuild-package.json package.json: build
 	cp -f package.json package.json.prev
 	./$(SUPERBOL_LSP_BUILT) json vscode --gen package.json
-	diff -u package.json.prev package.json && rm -f package.json.prev 
+	if diff -u package.json.prev package.json; then \
+	  rm -f package.json.prev; \
+	else \
+	  npm install --package-lock-only --audit=false --fund=false; \
+	  exit 1; \
+	fi
    endif
 endif
 
@@ -194,7 +199,7 @@ clean: clean-execs
 
 .PHONY: node-deps
 node-deps:
-	npm install --package-lock=false --audit=false --fund=false
+	npm ci --audit=false --fund=false
 build-deps: node-deps
 test-deps: node-deps
 dev-deps: node-deps
