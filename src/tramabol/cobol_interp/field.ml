@@ -272,16 +272,6 @@ let int_value ~vm:_ f ~bounds:(lower_bound, upper_bound) state =
   let+ i = as_int f in
   state, if i >= lower_bound && i <= upper_bound then Some i else None
 
-(* Fills data_array with the contents of its first cell *)
-let fill_carray ~data_array ~data_size ~cell_size =
-  let rec aux initialized_size =
-    if initialized_size < data_size then
-      let todo_size = min initialized_size (data_size - initialized_size) in
-      CArray.blit data_array 0 data_array initialized_size todo_size;
-      aux (initialized_size + todo_size)
-  in
-  aux cell_size
-
 (** Operations *)
 
 let rec access_field ~vm : cob_field_handle -> (cob_field, _) result = function
@@ -305,11 +295,10 @@ and access_table_cell ~vm (c: cob_field resolved_table_cell) =
                                 index_max = c.cell_index_max }
   else
     let* r = access_resolved_field ~vm c.cell_first_field in
-    let* cell_size = field_size r in
     let data = CobField.get_data r
     and attr = CobField.get_attr r
     and size = CobField.get_size r in
-    let offset = (i - 1) * cell_size * c.cell_stride in
+    let offset = (i - 1) * c.cell_stride in
     (* TODO: tag as temporary so we can free the structure or manage a pool of
        fields. *)
     (* TODO: clone of a field? *)
@@ -363,15 +352,14 @@ and apply_refmod ~vm f { refmod_left; refmod_length } =
     let size = U64.of_int_unsafe result_size in
     Ok (CobField.create ~attr ~data:result_data ~size)
 
-let indirect_field_accessible_data_size base_field ranges =
-  let* cell_size = field_size base_field in
-  let data_size =
-    List.fold_left begin fun x -> function
-      | Fixed_range { max }
-      | Depending_range { max; _ } -> x * max  (* TODO check init rule for ODO *)
-    end cell_size ranges
-  in
-  Ok (cell_size, data_size)
+(* Offsets of every occurrence w.r.t the first one, in increasing order *)
+let occurrence_offsets ranges =
+  List.fold_left begin fun offsets -> function
+    | Fixed_range { max; stride }
+    | Depending_range { max; stride; _ } ->    (* TODO check init rule for ODO *)
+        List.concat_map (fun o -> List.init max (fun i -> o + i * stride))
+          offsets
+  end [0] ranges
 
 let init_value: cob_field_access -> _ = fun f ->
   f.access_field.fixed_field_info.field_initial_value
@@ -387,9 +375,11 @@ let init ~vm:_ (f: cob_field_access) () : (state, _) result =
       | [] ->
           Ok ()
       | ranges ->
-          let* cell_size, data_size =
-            indirect_field_accessible_data_size fixed_field ranges
-          in
+          let* cell_size = field_size fixed_field in
+          let offsets = occurrence_offsets ranges in
+          let data_size = List.fold_left max 0 offsets + cell_size in
           let data_array = CArray.of_ptr data_size @@ CobField.get_data fixed_field in
-          fill_carray ~cell_size ~data_size ~data_array;
+          List.iter begin fun offset ->
+            if offset > 0 then CArray.blit data_array 0 data_array offset cell_size
+          end offsets;
           Ok ()

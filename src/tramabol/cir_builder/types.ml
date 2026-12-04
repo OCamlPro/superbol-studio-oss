@@ -133,6 +133,8 @@ type ('f, 'r, 'm) builder =
     create_field_from_literal_value:
       Cobol_data.Types.literal_value with_loc ->
       ('f immutable_field, errors) result;
+    memory_size_in_bytes:
+      Cobol_data.Memory.size -> int;
 
     create_module_memory:
       name:string -> source_file:string -> 'm;

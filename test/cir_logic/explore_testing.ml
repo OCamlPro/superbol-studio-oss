@@ -54,6 +54,7 @@ let builder: (field, unit, unit) Cir_builder.Types.builder =
     create_field_from_literal_value = begin fun lit ->
       Ok (Pretty.to_string "%a" Cobol_data.Printer.pp_value ~&lit)
     end;
+    memory_size_in_bytes = Cobol_data.Memory.as_bytes;
     create_module_memory = (fun ~name:_ ~source_file:_ -> ());
     const_fields = Cir_builder.Types.CONST_TABLE.create 7;
   }
