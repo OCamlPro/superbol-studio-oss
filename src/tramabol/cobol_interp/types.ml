@@ -63,9 +63,8 @@ type builder =
 
 (** Manager for the libcob-based CIR interpretation logic *)
 type manager =
-  (cob_field, condition_result, cob_record_data, cob_module_memory,
-   state, (state, cob_field Cir_types.code_block) Cir_logic.Types.branch)
-    Cir_logic.Types.manager
+  (cob_field, condition_result, cob_record_data, cob_module_memory, state,
+   Cir_logic.Types.det) Cir_logic.Types.manager
 
 (** The libcob-based CIR is purely imperative, so it's state is [unit]. *)
 and state = unit
@@ -83,6 +82,8 @@ type evaluation_result =
 type options =
   {
     integer_literals: [`numeric_display | `binary_when_small_enough];
+    fatal_division_by_zero: bool;            (* in conditional expressions *)
+    run_options: Cir_logic.Types.run_options;
   }
 
 (* --- *)
@@ -137,6 +138,7 @@ type Cir_logic.Types.runtime_error +=
         index_min: int;
         index_max: int;
       }
+  | Division_by_zero
 
 type errors =
   | Initialization_errors of Cir_builder.Types.errors

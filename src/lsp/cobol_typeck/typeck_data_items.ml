@@ -535,16 +535,16 @@ let item_definition acc ({ item_name;
 
 
 let commit_conditions acc def { item_rev_conditions; _ } =
-  match ~&def with
-  | Field field ->
-      let pending_conditions =
-        LIST.fold_left begin fun pcs cond_name ->
-          (cond_name, field &@<- def) :: pcs
-        end acc.pending_conditions item_rev_conditions
-      in
-      { acc with pending_conditions }
-  | Table _ ->                                                (* no conditions *)
-      acc
+  let field = match ~&def with
+    | Field field -> field &@<- def
+    | Table table -> table.table_field
+  in
+  let pending_conditions =
+    LIST.fold_left begin fun pcs cond_name ->
+      (cond_name, field) :: pcs
+    end acc.pending_conditions item_rev_conditions
+  in
+  { acc with pending_conditions }
 
 
 let item_definitions acc items =

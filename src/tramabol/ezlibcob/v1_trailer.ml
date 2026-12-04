@@ -11,3 +11,7 @@
 (* of this source tree.                                                   *)
 (*                                                                        *)
 (**************************************************************************)
+
+(** [cob_decimal_sign d] is the sign of [d]: [-1], [0], or [1]. *)
+external cob_decimal_sign : CobDecimal.t cptr -> int =
+  "ml_cob_decimal_sign" [@@noalloc]
