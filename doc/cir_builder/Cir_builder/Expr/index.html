@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Expr (cir_builder.Cir_builder.Expr)</title><meta charset="utf-8"/><link rel="stylesheet" href="../../../odoc.support/odoc.css"/><meta name="generator" content="odoc 3.1.0"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><script src="../../../odoc.support/highlight.pack.js"></script><script>hljs.initHighlightingOnLoad();</script></head><body class="odoc"><nav class="odoc-nav"><a href="../index.html">Up</a> – <a href="../../../index.html">Index</a> &#x00BB; <a href="../../index.html">cir_builder</a> &#x00BB; <a href="../index.html">Cir_builder</a> &#x00BB; Expr</nav><header class="odoc-preamble"><h1>Module <code><span>Cir_builder.Expr</span></code></h1></header><div class="odoc-content"><div class="odoc-spec"><div class="spec value anchored" id="val-error"><a href="#val-error" class="anchor"></a><code><span><span class="keyword">val</span> error : <span><span class="type-var">'a</span> <span class="arrow">&#45;&gt;</span></span> <span><span>(<span class="type-var">'b</span>, <span><span class="type-var">'a</span> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span> <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_indirect_access_subscripts"><a href="#val-resolve_indirect_access_subscripts" class="anchor"></a><code><span><span class="keyword">val</span> resolve_indirect_access_subscripts : 
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>Expr (cir_builder.Cir_builder.Expr)</title><meta charset="utf-8"/><link rel="stylesheet" href="../../../odoc.support/odoc.css"/><meta name="generator" content="odoc 3.1.0"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/><script src="../../../odoc.support/highlight.pack.js"></script><script>hljs.initHighlightingOnLoad();</script></head><body class="odoc"><nav class="odoc-nav"><a href="../index.html">Up</a> – <a href="../../../index.html">Index</a> &#x00BB; <a href="../../index.html">cir_builder</a> &#x00BB; <a href="../index.html">Cir_builder</a> &#x00BB; Expr</nav><header class="odoc-preamble"><h1>Module <code><span>Cir_builder.Expr</span></code></h1></header><div class="odoc-content"><div class="odoc-spec"><div class="spec type anchored" id="type-logical_condition"><a href="#type-logical_condition" class="anchor"></a><code><span><span class="keyword">type</span> <span>'f logical_condition</span></span><span> = </span></code><ol><li id="type-logical_condition.Constant" class="def variant constructor anchored"><a href="#type-logical_condition.Constant" class="anchor"></a><code><span>| </span><span><span class="constructor">Constant</span> <span class="keyword">of</span> bool</span></code></li><li id="type-logical_condition.Test" class="def variant constructor anchored"><a href="#type-logical_condition.Test" class="anchor"></a><code><span>| </span><span><span class="constructor">Test</span> <span class="keyword">of</span> <span><span class="type-var">'f</span> <a href="../../../cir_types/Cir_types/index.html#type-condition">Cir_types.condition</a></span></span></code></li><li id="type-logical_condition.Negation" class="def variant constructor anchored"><a href="#type-logical_condition.Negation" class="anchor"></a><code><span>| </span><span><span class="constructor">Negation</span> <span class="keyword">of</span> <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></li><li id="type-logical_condition.Conjunction" class="def variant constructor anchored"><a href="#type-logical_condition.Conjunction" class="anchor"></a><code><span>| </span><span><span class="constructor">Conjunction</span> <span class="keyword">of</span> <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span> * <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></li><li id="type-logical_condition.Disjunction" class="def variant constructor anchored"><a href="#type-logical_condition.Disjunction" class="anchor"></a><code><span>| </span><span><span class="constructor">Disjunction</span> <span class="keyword">of</span> <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span> * <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></li><li id="type-logical_condition.Equivalence" class="def variant constructor anchored"><a href="#type-logical_condition.Equivalence" class="anchor"></a><code><span>| </span><span><span class="constructor">Equivalence</span> <span class="keyword">of</span> <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span> * <span><span class="type-var">'f</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></li></ol></div><div class="spec-doc"><p>Conditions with their logical structure, translated into branches.</p></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-error"><a href="#val-error" class="anchor"></a><code><span><span class="keyword">val</span> error : <span><span class="type-var">'a</span> <span class="arrow">&#45;&gt;</span></span> <span><span>(<span class="type-var">'b</span>, <span><span class="type-var">'a</span> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span> <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_indirect_access_subscripts"><a href="#val-resolve_indirect_access_subscripts" class="anchor"></a><code><span><span class="keyword">val</span> resolve_indirect_access_subscripts : 
   <span><span class="label">loc</span>:<a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-srcloc">Cobol_common.Srcloc.TYPES.srcloc</a> <span class="arrow">&#45;&gt;</span></span>
   <span><span><span>(<span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>, <span class="type-var">'b</span>, <span class="type-var">'c</span>)</span> <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
   <span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-access_range">Cir_types.access_range</a></span>
@@ -77,6 +77,15 @@
      <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
      <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span>,
     <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_named_field_reference"><a href="#val-resolve_named_field_reference" class="anchor"></a><code><span><span class="keyword">val</span> resolve_named_field_reference : 
+  <span><span class="label">loc</span>:<a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-srcloc">Cobol_common.Srcloc.TYPES.srcloc</a> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="optlabel">?subscripts</span>:
+    <span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-subscript">Cobol_procedure.Types.subscript</a> <span class="xref-unresolved">Cobol_common__Srcloc.TYPES.with_loc</span></span> list</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span>(<span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>, <span class="type-var">'b</span>, <span class="type-var">'c</span>)</span> <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><a href="../../../cobol_ptree/Cobol_ptree/index.html#type-qualname">Cobol_ptree.qualname</a> <a href="../../../cobol_ptree/Cobol_ptree/index.html#type-with_loc">Cobol_ptree.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span>,
+    <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
     <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_data_reference"><a href="#val-resolve_data_reference" class="anchor"></a><code><span><span class="keyword">val</span> resolve_data_reference : 
   <span><span><span>(<span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
      <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
@@ -98,8 +107,105 @@
      <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
      <a href="../../../cir_types/Cir_types/index.html#type-data_reference">Cir_types.data_reference</a></span>,
     <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_scalar_data_reference"><a href="#val-resolve_scalar_data_reference" class="anchor"></a><code><span><span class="keyword">val</span> resolve_scalar_data_reference : 
+  <span><span><span>(<span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>,
+    <span class="type-var">'b</span>,
+    <span class="type-var">'c</span>)</span>
+    <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-scalar">Cobol_procedure.Types.scalar</a> <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-data_reference">Cir_types.data_reference</a></span>,
+    <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_arithmetic_expression"><a href="#val-resolve_arithmetic_expression" class="anchor"></a><code><span><span class="keyword">val</span> resolve_arithmetic_expression : 
+  <span><span><span>(<span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>, <span class="type-var">'b</span>, <span class="type-var">'c</span>)</span> <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-expr">Cobol_procedure.Types.expr</a> <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-arithmetic_expression">Cir_types.arithmetic_expression</a></span>,
+    <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-compare"><a href="#val-compare" class="anchor"></a><code><span><span class="keyword">val</span> compare : 
+  <span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><a href="../../../cir_types/Cir_types/index.html#type-relation">Cir_types.relation</a> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="type-var">'a</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-comparison"><a href="#val-comparison" class="anchor"></a><code><span><span class="keyword">val</span> comparison : 
+  <span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-arithmetic_expression">Cir_types.arithmetic_expression</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-arithmetic_expression">Cir_types.arithmetic_expression</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><a href="../../../cir_types/Cir_types/index.html#type-relation">Cir_types.relation</a> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="type-var">'a</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></div><div class="spec-doc"><p>Arithmetic expressions are compared numerically.</p></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-relation"><a href="#val-relation" class="anchor"></a><code><span><span class="keyword">val</span> relation : 
+  <span><span>(<span><a href="../../../cir_types/Cir_types/index.html#type-relation">Cir_types.relation</a> <span class="arrow">&#45;&gt;</span></span> <span><span class="type-var">'a</span> <a href="#type-logical_condition">logical_condition</a></span>)</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><a href="../../../cobol_ptree/Cobol_ptree/index.html#type-relop">Cobol_ptree.relop</a> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="type-var">'a</span> <a href="#type-logical_condition">logical_condition</a></span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_literal"><a href="#val-resolve_literal" class="anchor"></a><code><span><span class="keyword">val</span> resolve_literal : 
+  <span><span class="label">builder</span>:
+    <span><span>(<span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>, <span class="type-var">'b</span>, <span class="type-var">'c</span>)</span>
+      <a href="../Types/index.html#type-builder">Types.builder</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><a href="../../../cobol_ptree/Cobol_ptree/index.html#type-literal">Cobol_ptree.literal</a> <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span>, <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-disjunction"><a href="#val-disjunction" class="anchor"></a><code><span><span class="keyword">val</span> disjunction : 
+  <span><span class="label">f</span>:<span>(<span><span class="type-var">'a</span> <span class="arrow">&#45;&gt;</span></span> <span><span>(<span><span class="type-var">'b</span> <a href="#type-logical_condition">logical_condition</a></span>, <span><span class="type-var">'c</span> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span> <span class="xref-unresolved">Stdlib</span>.result</span>)</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span class="type-var">'a</span> list</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span class="type-var">'b</span> <a href="#type-logical_condition">logical_condition</a></span> option</span>, <span><span class="type-var">'c</span> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span> <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_condition_name"><a href="#val-resolve_condition_name" class="anchor"></a><code><span><span class="keyword">val</span> resolve_condition_name : 
+  <span><span><span>(<span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>,
+    <span class="type-var">'b</span>,
+    <span class="type-var">'c</span>)</span>
+    <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="label">unsupported</span>:<a href="../Types/index.html#type-error">Types.error</a> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="label">loc</span>:<a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-srcloc">Cobol_common.Srcloc.TYPES.srcloc</a> <span class="arrow">&#45;&gt;</span></span>
+  <span><span class="label">subscripts</span>:
+    <span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-subscript">Cobol_procedure.Types.subscript</a> <span class="xref-unresolved">Cobol_common__Srcloc.TYPES.with_loc</span></span> list</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><a href="../../../cobol_data/Cobol_data/Types/index.html#type-field_definition">Cobol_data.Types.field_definition</a> <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><a href="../../../cobol_data/Cobol_data/Types/index.html#type-condition_name">Cobol_data.Types.condition_name</a> <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="#type-logical_condition">logical_condition</a></span>,
+    <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
     <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_condition"><a href="#val-resolve_condition" class="anchor"></a><code><span><span class="keyword">val</span> resolve_condition : 
-  <span><span><span>(<span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+  <span><span><span>(<span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
      <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
      <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>,
     <span class="type-var">'b</span>,
@@ -107,12 +213,112 @@
     <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
   <span><span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-condition">Cobol_procedure.Types.condition</a> <a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-or_error">Cobol_procedure.Types.or_error</a></span>
     <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
-  <span><span>(bool
-   * <span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
-       <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
-       <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
-       <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span>
-   * <span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
-       <a href="../../../cir_types/Cir_types/index.html#type-field_reference">Cir_types.field_reference</a></span>,
+  <span><span>(<span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="#type-logical_condition">logical_condition</a></span>,
     <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
-    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div></div></body></html>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_selection_object"><a href="#val-resolve_selection_object" class="anchor"></a><code><span><span class="keyword">val</span> resolve_selection_object : 
+  <span><span><span>(<span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>,
+    <span class="type-var">'b</span>,
+    <span class="type-var">'c</span>)</span>
+    <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-selection_subject">Cobol_procedure.Types.selection_subject</a> <a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-or_error">Cobol_procedure.Types.or_error</a></span>
+    <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-selection_object">Cobol_procedure.Types.selection_object</a> <a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-or_error">Cobol_procedure.Types.or_error</a></span>
+    <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="#type-logical_condition">logical_condition</a></span>,
+    <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-resolve_selection"><a href="#val-resolve_selection" class="anchor"></a><code><span><span class="keyword">val</span> resolve_selection : 
+  <span><span><span>(<span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>,
+    <span class="type-var">'b</span>,
+    <span class="type-var">'c</span>)</span>
+    <a href="../Types/index.html#type-env">Types.env</a></span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-selection_subject">Cobol_procedure.Types.selection_subject</a> <a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-or_error">Cobol_procedure.Types.or_error</a></span>
+    <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span>
+    list</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span><span><span><a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-selection_object">Cobol_procedure.Types.selection_object</a> <a href="../../../cobol_procedure/Cobol_procedure/Types/index.html#type-or_error">Cobol_procedure.Types.or_error</a></span>
+    <a href="../../../cobol_common/Cobol_common/Srcloc/TYPES/index.html#type-with_loc">Cobol_common.Srcloc.TYPES.with_loc</a></span>
+    list</span>
+    list</span> <span class="arrow">&#45;&gt;</span></span>
+  <span><span>(<span><span><span><span><span><span><span><span><span><span><span><span class="type-var">'a</span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span> <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="../../../cir_types/Cir_types/index.html#type-immutable_field">Cir_types.immutable_field</a></span>
+     <a href="#type-logical_condition">logical_condition</a></span>,
+    <span><a href="../Types/index.html#type-error">Types.error</a> <a href="../../../cobol_common/Cobol_common/Basics/NEL/index.html#type-t">Cir_builder.Types.NEL.t</a></span>)</span>
+    <span class="xref-unresolved">Stdlib</span>.result</span></span></code></div><div class="spec-doc"><p>Note: mismatching numbers of subjects and objects are reported by the typechecker.</p></div></div></div></body></html>

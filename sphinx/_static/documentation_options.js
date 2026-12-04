@@ -1,5 +1,5 @@
 const DOCUMENTATION_OPTIONS = {
-    VERSION: 'master (f00f6ba) (2026/12/03 12:13)',
+    VERSION: 'master (1172446) (2026/12/04 10:20)',
     LANGUAGE: 'en',
     COLLAPSE_INDEX: false,
     BUILDER: 'html',
