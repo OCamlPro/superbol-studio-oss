@@ -91,7 +91,7 @@
                  }
                }; field_initial_value = None }
              };
-           access_ranges = [Fixed_range {max = 3}] };
+           access_ranges = [Fixed_range {max = 3; stride = 2}] };
           { access_field =
             { fixed_field = " ";
               fixed_field_info =
@@ -110,7 +110,7 @@
                   }
                 }; field_initial_value = None }
               };
-            access_ranges = [Fixed_range {max = 6}] };
+            access_ranges = [Fixed_range {max = 6; stride = 1}] };
           { access_field =
             { fixed_field = "      ";
               fixed_field_info =
@@ -318,7 +318,7 @@
                          cell_index_field =
                          { field_ref = (Constant_field 1/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 3; cell_stride = 1 });
+                         cell_index_max = 3; cell_stride = 2 });
                     field_info =
                     { field_definition = {
                         qualname: Z
@@ -345,7 +345,7 @@
                          cell_index_field =
                          { field_ref = (Constant_field 2/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 3; cell_stride = 1 });
+                         cell_index_max = 3; cell_stride = 2 });
                     field_info =
                     { field_definition = {
                         qualname: Z
@@ -372,7 +372,7 @@
                          cell_index_field =
                          { field_ref = (Constant_field 3/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 3; cell_stride = 1 });
+                         cell_index_max = 3; cell_stride = 2 });
                     field_info =
                     { field_definition = {
                         qualname: Z
@@ -577,8 +577,9 @@
                }; field_initial_value = None }
              };
            access_ranges =
-           [Fixed_range {max = 1}; Fixed_range {max = 1}; Fixed_range {max = 3}
-             ]
+           [Fixed_range {max = 1; stride = 6};
+             Fixed_range {max = 1; stride = 6};
+             Fixed_range {max = 3; stride = 2}]
            };
           { access_field =
             { fixed_field = "      ";
@@ -617,7 +618,10 @@
                   }
                 }; field_initial_value = None }
               };
-            access_ranges = [Fixed_range {max = 1}; Fixed_range {max = 1}] };
+            access_ranges =
+            [Fixed_range {max = 1; stride = 6};
+              Fixed_range {max = 1; stride = 6}]
+            };
           { access_field =
             { fixed_field = "      ";
               fixed_field_info =
@@ -674,7 +678,7 @@
                   }
                 }; field_initial_value = None }
               };
-            access_ranges = [Fixed_range {max = 1}] };
+            access_ranges = [Fixed_range {max = 1; stride = 6}] };
           { access_field =
             { fixed_field = "  ";
               fixed_field_info =
@@ -693,7 +697,7 @@
                   }
                 }; field_initial_value = None }
               };
-            access_ranges = [Fixed_range {max = 3}] };
+            access_ranges = [Fixed_range {max = 3; stride = 2}] };
           { access_field =
             { fixed_field = " ";
               fixed_field_info =
@@ -712,7 +716,10 @@
                   }
                 }; field_initial_value = None }
               };
-            access_ranges = [Fixed_range {max = 2}; Fixed_range {max = 3}] };
+            access_ranges =
+            [Fixed_range {max = 2; stride = 3};
+              Fixed_range {max = 3; stride = 1}]
+            };
           { access_field =
             { fixed_field = "   ";
               fixed_field_info =
@@ -750,7 +757,7 @@
                   }
                 }; field_initial_value = None }
               };
-            access_ranges = [Fixed_range {max = 2}] };
+            access_ranges = [Fixed_range {max = 2; stride = 3}] };
           { access_field =
             { fixed_field = "      ";
               fixed_field_info =
@@ -1062,7 +1069,7 @@
                          cell_index_field =
                          { field_ref = (Constant_field 1/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 2; cell_stride = 1 });
+                         cell_index_max = 2; cell_stride = 3 });
                     field_info =
                     { field_definition = {
                         qualname: Y-1
@@ -1180,7 +1187,7 @@
                          cell_index_field =
                          { field_ref = (Constant_field 1/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 3; cell_stride = 1 });
+                         cell_index_max = 3; cell_stride = 2 });
                     field_info =
                     { field_definition = {
                         qualname: Z-1
@@ -1209,7 +1216,7 @@
                          cell_index_field =
                          { field_ref = (Constant_field 3/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 3; cell_stride = 1 });
+                         cell_index_max = 3; cell_stride = 2 });
                     field_info =
                     { field_definition = {
                         qualname: Z-1
@@ -1242,15 +1249,15 @@
                                    cell_index_field =
                                    { field_ref = (Constant_field 2/int32);
                                      field_ref_loc = <opaque> };
-                                   cell_index_max = 3; cell_stride = 1 });
+                                   cell_index_max = 3; cell_stride = 2 });
                               cell_index_field =
                               { field_ref = (Constant_field 1/int32);
                                 field_ref_loc = <opaque> };
-                              cell_index_max = 1; cell_stride = 3 });
+                              cell_index_max = 1; cell_stride = 6 });
                          cell_index_field =
                          { field_ref = (Constant_field 1/int32);
                            field_ref_loc = <opaque> };
-                         cell_index_max = 1; cell_stride = 3 });
+                         cell_index_max = 1; cell_stride = 6 });
                     field_info =
                     { field_definition = {
                         qualname: T-3 IN T-2 IN T-1
@@ -1453,3 +1460,7 @@ reported before execution).
     34              stop run.
   Error: Index is out of bounds: got 4, expected in [1..3]
   [1]
+  $ tramabol groups.cob
+  [ab1b1b1ab1b1b1]
+  [ab1b5b1xb1b1y1]
+  Terminated with status: 0

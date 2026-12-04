@@ -71,7 +71,7 @@ and 'f resolved_table_cell =
     cell_first_field: 'f resolved_field;
     cell_index_field: 'f field_reference;
     cell_index_max: int;
-    cell_stride: int;
+    cell_stride: int;                          (* in bytes, between two cells *)
   }
 
 (** Handle for record memory: associates a memory with its definition. *)
@@ -113,11 +113,13 @@ and 'f access_range =
   | Fixed_range of
       {
         max: int;
+        stride: int;                       (* size of an occurrence, in bytes *)
       }
   | Depending_range of
       {
         min: int;
         max: int;
+        stride: int;
         odo_field: 'f fixed_mutable_field;
       }
 

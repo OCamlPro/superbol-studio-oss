@@ -18,6 +18,7 @@ let builder ~options : builder =
     create_record_data = Record.create;
     create_field_from_definition = Field.from_definition;
     create_field_from_literal_value = Field.from_literal_value ~options;
+    memory_size_in_bytes = Field.memory_bytes;
 
     create_module_memory = Module.create;
 
