@@ -503,35 +503,38 @@ let translate_move_statement env stmt =
   | MoveCorresponding _ ->
       error @@ Unsupported { stuff = Statement (Move ~&stmt); loc = ~@stmt }
 
+let translate_rounded_target env ~loc ~unsupported
+    (t: ident Cobol_ptree.rounded) =
+  let+ target = Expr.resolve_ident env (t.rounded &@ loc)
+  and+ rounded = match t.rounded_rounding with
+    | RoundingNotAny -> Ok false
+    | RoundingDefault -> Ok true
+    | RoundingMode _ -> error unsupported
+  in
+  { target; rounded }
+
 let translate_arithmetic env ~operator ~statement stmt =
-  let unsupported =
-    Unsupported { stuff = Statement (statement ~&stmt); loc = ~@stmt }
-  in
-  let translate_target (t: ident Cobol_ptree.rounded) =
-    let+ target = Expr.resolve_ident env (t.rounded &@<- stmt)
-    and+ rounded = match t.rounded_rounding with
-      | RoundingNotAny -> Ok false
-      | RoundingDefault -> Ok true
-      | RoundingMode _ -> error unsupported
-    in
-    { target; rounded }
-  in
+  let loc = ~@stmt in
+  let unsupported = Unsupported { stuff = Statement (statement ~&stmt); loc } in
   match ~&stmt.basic_arith_operands with
   | ArithSimple { operands = [operand]; targets } ->
-      let+ operand = Expr.resolve_scalar env (operand &@<- stmt)
-      and+ targets = map_nel (NEL.of_list targets) ~f:translate_target in
+      let+ operand = Expr.resolve_scalar env (operand &@ loc)
+      and+ targets =
+        map_nel (NEL.of_list targets)
+          ~f:(translate_rounded_target env ~loc ~unsupported)
+      in
       { operator; operand; targets }
   | _ ->
       error unsupported
 
-let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
-    stmt acc =
-  let loc = ~@stmt in
-  let arithmetic = translate_arithmetic env ~operator ~statement stmt in
-  match ~&stmt.basic_arith_on_size_error with
-  | { dual_handler_pos = []; dual_handler_neg = [] } ->
-      append_statement (let+ a = arithmetic in IR_arithmetic a &@ loc) acc
-  | { dual_handler_pos; dual_handler_neg } ->
+(** Appends [unchecked] when there is no size error handler, and otherwise
+    closes the current block with the [checked] terminator. *)
+let translate_size_error_handlers visitor ~loc ~unchecked ~checked
+    { dual_handler_pos; dual_handler_neg } acc =
+  match dual_handler_pos, dual_handler_neg with
+  | [], [] ->
+      append_statement unchecked acc
+  | _ ->
       let join, acc = reserve_label acc in
       let handler_label statements acc =
         match statements with
@@ -540,21 +543,48 @@ let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
       in
       let on_size_error, acc = handler_label dual_handler_pos acc in
       let not_on_size_error, acc = handler_label dual_handler_neg acc in
-      let terminator =
-        let+ arithmetic in
-        IR_checked_arithmetic { arithmetic; on_size_error;
-                                not_on_size_error } &@ loc
-      in
       let translate_handler label statements acc =
         match statements with
         | [] -> acc
         | _ -> open_at label acc |> translate_statements visitor statements |>
                end_block ~terminator:(goto ~loc join)
       in
-      end_block ~terminator acc |>
+      end_block ~terminator:(checked ~on_size_error ~not_on_size_error) acc |>
       translate_handler on_size_error dual_handler_pos |>
       translate_handler not_on_size_error dual_handler_neg |>
       open_at join
+
+let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
+    stmt acc =
+  let loc = ~@stmt in
+  let arithmetic = translate_arithmetic env ~operator ~statement stmt in
+  translate_size_error_handlers visitor ~loc ~&stmt.basic_arith_on_size_error
+    ~unchecked:(let+ a = arithmetic in IR_arithmetic a &@ loc)
+    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+      let+ arithmetic in
+      IR_checked_arithmetic { arithmetic; on_size_error;
+                              not_on_size_error } &@ loc
+    end acc
+
+let translate_compute_statement { env; _ } visitor stmt acc =
+  let loc = ~@stmt in
+  let unsupported = Unsupported { stuff = Statement (Compute ~&stmt); loc } in
+  let computation =
+    let+ compute_expr =
+      Expr.resolve_arithmetic_expression env ~&stmt.compute_expr
+    and+ compute_targets =
+      map_nel (NEL.of_list ~&stmt.compute_targets)
+        ~f:(translate_rounded_target env ~loc ~unsupported)
+    in
+    { compute_expr; compute_targets }
+  in
+  translate_size_error_handlers visitor ~loc ~&stmt.compute_on_size_error
+    ~unchecked:(let+ c = computation in IR_compute c &@ loc)
+    ~checked:begin fun ~on_size_error ~not_on_size_error ->
+      let+ computation in
+      IR_checked_compute { computation; on_size_error;
+                           not_on_size_error } &@ loc
+    end acc
 
 let translate_stop_statement env stmt =
   match ~&stmt with
@@ -584,8 +614,9 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       | NextSentence ->
           Cobol_common.Visitor.skip @@
           end_block ~terminator:(goto ~loc:~@s (Option.get ctx.next_sentence)) acc
-      | Add _ | Display _ | Evaluate _ | Exit _ | GoBack _ | GoTo _ | If _
-      | Move _ | PerformInline _ | PerformTarget _ | Stop _ | Subtract _ ->
+      | Add _ | Compute _ | Display _ | Evaluate _ | Exit _ | GoBack _
+      | GoTo _ | If _ | Move _ | PerformInline _ | PerformTarget _ | Stop _
+      | Subtract _ ->
           Cobol_common.Visitor.do_children acc
       | _ ->                                         (* explicitly unsupported *)
           Cobol_common.Visitor.skip @@
@@ -611,6 +642,10 @@ let rec block_builder ({ env; _ } as ctx) : _ block_builder =
       Cobol_common.Visitor.skip @@
       translate_arithmetic_statement ctx visitor s acc ~operator:Add
         ~statement:(fun s -> Cobol_procedure.Types.Add s)
+
+    method! fold_compute' s acc =
+      Cobol_common.Visitor.skip @@
+      translate_compute_statement ctx visitor s acc
 
     method! fold_subtract' s acc =
       Cobol_common.Visitor.skip @@

@@ -45,23 +45,26 @@ let decimal_operation = function
 let is_zero d =
   cob_decimal_sign d = 0
 
-(** Evaluates [e] into [d]. *)
-let rec arithmetic ~options ~vm d e =
+(** Evaluates [e] into [d]. Set [options.fatal_division_by_zero] to prevent
+    divisions by zero to be handled in libcob whenever the enclosing statement
+    is not guarded by an [ON SIZE ERROR] phrase (indicated by [guarded]. *)
+let rec arithmetic ~options ~guarded ~vm d e =
   match e with
   | Arith_operand f ->
       let+ (), f = Field.access_field_reference ~vm f () in
       cob_decimal_set_field d f
   | Arith_negation e ->
-      let* () = arithmetic ~options ~vm d e in
+      let* () = arithmetic ~options ~guarded ~vm d e in
       with_decimal begin fun m ->
         cob_decimal_set_llint m (S64.of_int64 (-1L));
         Ok (cob_decimal_mul d m)
       end
   | Arith_binop { left; operator; right; loc } ->
-      let* () = arithmetic ~options ~vm d left in
+      let* () = arithmetic ~options ~guarded ~vm d left in
       with_decimal begin fun d' ->
-        let* () = arithmetic ~options ~vm d' right in
-        if operator = Divide && options.fatal_division_by_zero && is_zero d'
+        let* () = arithmetic ~options ~guarded ~vm d' right in
+        if operator = Divide && options.fatal_division_by_zero &&
+           not guarded && is_zero d'
         then Status.runtime_error ~loc Division_by_zero
         else Ok (decimal_operation operator d d')
       end
@@ -75,8 +78,8 @@ let condition ~options ~vm (c: _ condition) () : (state * bool, _) result =
   | Cond_numeric_compare { left; relation; right } ->
       with_decimal begin fun a ->
         with_decimal begin fun b ->
-          let* () = arithmetic ~options ~vm a left in
-          let+ () = arithmetic ~options ~vm b right in
+          let* () = arithmetic ~options ~guarded:false ~vm a left in
+          let+ () = arithmetic ~options ~guarded:false ~vm b right in
           (), holds relation @@ S32.to_int_unsafe @@ cob_decimal_cmp a b
         end
       end

@@ -84,8 +84,8 @@ let main ?style_renderer ?utf_8 () =
       EZCMD.info ~docv:"N" "Abort execution after $(docv) steps";
 
       ["fatal-division-by-zero"], Arg.Set fatal_division_by_zero,
-      EZCMD.info "Abort execution on any division by zero in a conditional \
-                  expression";
+      EZCMD.info "Abort execution on any division by zero that is not \
+                  guarded by an ON SIZE ERROR phrase";
     ]
   in
   EZCMD.main ~version:Version.version @@

@@ -14,6 +14,8 @@
 open Ezlibcob.V1
 open Cir_types
 
+open Cir_logic.Syntax
+
 (* --- *)
 
 let move ~vm:_ value ~into state =
@@ -37,6 +39,16 @@ let arithmetic ~vm:_ operator operand ~target ~rounded ~checked state =
   | Subtract ->
       cob_sub target operand options;
       Ok state
+
+let compute ~options ~vm expression ~targets ~checked state =
+  Eval.with_decimal begin fun d ->
+    let+ () = Eval.arithmetic ~options ~guarded:checked ~vm d expression in
+    NEL.iter targets ~f:begin fun (target, rounded) ->
+      let options = store_options ~rounded ~checked in
+      ignore (cob_decimal_get_field d target options : S32.t)
+    end;
+    state
+  end
 
 let clear_size_error ~vm:_ state =
   cob_reset_exception_code ();

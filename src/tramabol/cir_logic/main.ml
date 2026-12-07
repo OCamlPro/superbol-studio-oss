@@ -47,6 +47,17 @@ let run_arithmetic ~vm ~checked { operator; operand; targets } state =
     vm.arithmetic ~vm operator operand ~target ~rounded ~checked state
   end (Ok state) targets
 
+let run_compute ~vm ~checked { compute_expr; compute_targets } state =
+  let* state, rev_targets =
+    NEL.fold_left ~f:begin fun acc { target; rounded } ->
+      let* state, targets = acc in
+      let+ state, target = eval_field_ref ~vm state target in
+      state, (target, rounded) :: targets
+    end (Ok (state, [])) compute_targets
+  in
+  vm.compute ~vm compute_expr ~targets:(NEL.of_rev_list rev_targets) ~checked
+    state
+
 let run_straight_statement ~vm state stmt =
   Error.localize_errors ~loc:~@stmt @@
   match ~&stmt with
@@ -62,6 +73,8 @@ let run_straight_statement ~vm state stmt =
       end (Ok state) targets
   | IR_arithmetic arithmetic ->
       run_arithmetic ~vm ~checked:false arithmetic state
+  | IR_compute computation ->
+      run_compute ~vm ~checked:false computation state
 
 let runtime_error error =
   Syntax.error (NEL.one { loc = None; error })
@@ -107,6 +120,16 @@ let leave_activation ~vm { stack; state } =
       ok @@
       Branches.single vm.mode @@ Running { stack; state }
 
+let run_checked ~vm ~run ~on_size_error ~not_on_size_error stack state =
+  let* state = vm.clear_size_error ~vm state in
+  let* state = run ~checked:true state in
+  let* state, c = vm.size_error ~vm state in
+  let+ decisions = vm.decide ~vm c state in
+  Branches.map decisions ~f:begin fun (state, c) ->
+    let label = if c then on_size_error else not_on_size_error in
+    Running { stack = jump stack label; state }
+  end
+
 let run_terminator ~options ~vm ({ stack; state } as config) term =
   Error.localize_errors ~loc:~@term @@
   match ~&term with
@@ -149,14 +172,11 @@ let run_terminator ~options ~vm ({ stack; state } as config) term =
         Running { stack = jump stack label; state }
       end
   | IR_checked_arithmetic { arithmetic; on_size_error; not_on_size_error } ->
-      let* state = vm.clear_size_error ~vm state in
-      let* state = run_arithmetic ~vm ~checked:true arithmetic state in
-      let* state, c = vm.size_error ~vm state in
-      let+ decisions = vm.decide ~vm c state in
-      Branches.map decisions ~f:begin fun (state, c) ->
-        let label = if c then on_size_error else not_on_size_error in
-        Running { stack = jump stack label; state }
-      end
+      run_checked ~vm ~on_size_error ~not_on_size_error stack state
+        ~run:(run_arithmetic ~vm arithmetic)
+  | IR_checked_compute { computation; on_size_error; not_on_size_error } ->
+      run_checked ~vm ~on_size_error ~not_on_size_error stack state
+        ~run:(run_compute ~vm computation)
   | IR_goback ->
       leave_activation ~vm config
   | IR_exit_program { fallthrough } ->

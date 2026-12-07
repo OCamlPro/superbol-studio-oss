@@ -228,6 +228,8 @@ type 'f straight_statement =
       }
   | IR_arithmetic of                       (* truncates targets on size error *)
       'f arithmetic_operation
+  | IR_compute of                          (* truncates targets on size error *)
+      'f computation
 
 and 'f arithmetic_operation =
   {
@@ -244,6 +246,12 @@ and 'f arithmetic_target =
   {
     target: 'f field_reference;
     rounded: bool;
+  }
+
+and 'f computation =
+  {
+    compute_expr: 'f arithmetic_expression;
+    compute_targets: 'f arithmetic_target NEL.t;
   }
 
 [@@deriving show { with_path = false }]
@@ -306,6 +314,12 @@ and 'f terminator =
   | IR_checked_arithmetic of        (* leaves targets unchanged on size error *)
       {
         arithmetic: 'f arithmetic_operation;
+        on_size_error: label;
+        not_on_size_error: label;
+      }
+  | IR_checked_compute of           (* leaves targets unchanged on size error *)
+      {
+        computation: 'f computation;
         on_size_error: label;
         not_on_size_error: label;
       }
