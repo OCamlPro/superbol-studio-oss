@@ -146,6 +146,7 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
     arithmetic = begin fun ~vm:_ _ _ ~target:_ ~rounded:_ ~checked:_ state ->
       Ok state
     end;
+    compute = (fun ~vm:_ _ ~targets:_ ~checked:_ state -> Ok state);
     clear_size_error = (fun ~vm:_ state -> Ok state);
     size_error = (fun ~vm:_ state -> Ok (state, ()));
     stop = begin fun ~vm:_ ?status state ->

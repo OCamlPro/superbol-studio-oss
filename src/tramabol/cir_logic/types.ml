@@ -157,6 +157,9 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
     arithmetic:
       vm: 'vm -> arithmetic_operator -> 'f -> target: 'f -> rounded: bool ->
       checked: bool -> 's -> 's evaluation_result;
+    compute:             (* evaluates once, and stores into (target, rounded) *)
+      vm: 'vm -> 'f arithmetic_expression -> targets: ('f * bool) NEL.t ->
+      checked: bool -> 's -> 's evaluation_result;
     clear_size_error:
       vm: 'vm -> 's -> 's evaluation_result;
     size_error:

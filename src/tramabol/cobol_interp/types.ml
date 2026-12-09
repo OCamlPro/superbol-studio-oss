@@ -82,7 +82,7 @@ type evaluation_result =
 type options =
   {
     integer_literals: [`numeric_display | `binary_when_small_enough];
-    fatal_division_by_zero: bool;            (* in conditional expressions *)
+    fatal_division_by_zero: bool;     (* when not guarded by an ON SIZE ERROR *)
     run_options: Cir_logic.Types.run_options;
   }
 
