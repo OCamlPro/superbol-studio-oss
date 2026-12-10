@@ -257,16 +257,19 @@ type 'f straight_statement =
         source: 'f data_reference;
         targets: 'f data_reference NEL.t;
       }
-  | IR_arithmetic of                       (* truncates targets on size error *)
+  | IR_arithmetic of
       'f arithmetic_operation
-  | IR_compute of                          (* truncates targets on size error *)
+  | IR_compute of
       'f computation
 
+(** On a size error, the operation keeps its targets unchanged if
+    [keep_on_size_error] holds.  Otherwise, it truncates the results. *)
 and 'f arithmetic_operation =
   {
     operator: arithmetic_operator;
     operand: 'f field_reference;
     targets: 'f arithmetic_target NEL.t;
+    keep_on_size_error: bool;
   }
 
 and arithmetic_operator =
@@ -283,6 +286,7 @@ and 'f computation =
   {
     compute_expr: 'f arithmetic_expression;
     compute_targets: 'f arithmetic_target NEL.t;
+    compute_keep_on_size_error: bool;
   }
 
 [@@deriving show { with_path = false }]
@@ -341,18 +345,6 @@ and 'f terminator =
         counter: counter;
         if_positive: label;                 (* where to jump if positive *)
         if_zero: label;                     (* where to jump if zero already  *)
-      }
-  | IR_checked_arithmetic of        (* leaves targets unchanged on size error *)
-      {
-        arithmetic: 'f arithmetic_operation;
-        on_size_error: label;
-        not_on_size_error: label;
-      }
-  | IR_checked_compute of           (* leaves targets unchanged on size error *)
-      {
-        computation: 'f computation;
-        on_size_error: label;
-        not_on_size_error: label;
       }
   | IR_fatal of cobol_exception             (* ends the run unit; uncatchable *)
   | IR_stop of

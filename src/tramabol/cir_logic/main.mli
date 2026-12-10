@@ -28,6 +28,13 @@ val run_module
 
 (** {2 Low-level API} *)
 
+(** Evaluates a field reference.  Errors get the location of the reference. *)
+val eval_field_ref
+  : vm:('f, 'b, 'r, 'm, 's, 'k) manager
+  -> 's
+  -> 'f Cir_types.field_reference
+  -> ('s * 'f) evaluation_result
+
 val step
   : options: run_options
   -> vm:('f, 'b, 'r, 'm, 's, 'k) manager

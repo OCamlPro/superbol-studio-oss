@@ -150,16 +150,13 @@ type ('f, 'bool, 'r, 'm, 's, 'k) manager =
     move:
       vm: 'vm -> 'f -> into: 'f -> 's -> 's evaluation_result;
 
-    arithmetic:
-      vm: 'vm -> arithmetic_operator -> 'f -> target: 'f -> rounded: bool ->
-      checked: bool -> 's -> 's evaluation_result;
+    arithmetic:                   (* reads all targets before storing any *)
+      vm: 'vm -> arithmetic_operator -> 'f ->
+      targets: 'f arithmetic_target NEL.t ->
+      keep_on_size_error: bool -> 's -> 's evaluation_result;
     compute:             (* evaluates once, and stores into (target, rounded) *)
       vm: 'vm -> 'f arithmetic_expression -> targets: ('f * bool) NEL.t ->
-      checked: bool -> 's -> 's evaluation_result;
-    clear_size_error:
-      vm: 'vm -> 's -> 's evaluation_result;
-    size_error:
-      vm: 'vm -> 's -> ('s * 'bool) evaluation_result;
+      keep_on_size_error: bool -> 's -> 's evaluation_result;
   }
   constraint 'vm = ('f, 'bool, 'r, 'm, 's, 'k) manager
 

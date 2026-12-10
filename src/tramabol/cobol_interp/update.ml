@@ -25,34 +25,33 @@ let move ~vm:_ value ~into state =
 let store_option flag =
   CobStoreOpt.(to_int @@ enc flag)
 
-let store_options ~rounded ~checked =
+let store_options ~rounded ~keep_on_size_error =
   S32.of_int_unsafe @@
   (if rounded then store_option COB_STORE_ROUND else 0) lor
-  (if checked then store_option COB_STORE_KEEP_ON_OVERFLOW else 0)
+  (if keep_on_size_error then store_option COB_STORE_KEEP_ON_OVERFLOW else 0)
 
-let arithmetic ~vm:_ operator operand ~target ~rounded ~checked state =
-  let options = store_options ~rounded ~checked in
-  match operator with
-  | Add ->
-      cob_add target operand options;
-      Ok state
-  | Subtract ->
-      cob_sub target operand options;
-      Ok state
+let arithmetic ~vm operator operand ~targets ~keep_on_size_error state =
+  Eval.raising @@ fun () ->
+  NEL.fold_left ~f:begin fun state { target; rounded } ->
+    let* state in
+    let+ state, target = Cir_logic.Main.eval_field_ref ~vm state target in
+    let options = store_options ~rounded ~keep_on_size_error in
+    begin match operator with
+      | Add -> cob_add target operand options
+      | Subtract -> cob_sub target operand options
+    end;
+    state
+  end (Ok state) targets
 
-let compute ~options ~vm expression ~targets ~checked state =
+let compute ~options ~vm expression ~targets ~keep_on_size_error state =
+  Eval.raising @@ fun () ->
   Eval.with_decimal begin fun d ->
-    let+ () = Eval.arithmetic ~options ~guarded:checked ~vm d expression in
+    let+ () =
+      Eval.arithmetic ~options ~guarded:keep_on_size_error ~vm d expression
+    in
     NEL.iter targets ~f:begin fun (target, rounded) ->
-      let options = store_options ~rounded ~checked in
+      let options = store_options ~rounded ~keep_on_size_error in
       ignore (cob_decimal_get_field d target options : S32.t)
     end;
     state
   end
-
-let clear_size_error ~vm:_ state =
-  cob_reset_exception_code ();
-  Ok state
-
-let size_error ~vm:_ state =
-  Ok (state, Eval.exception_raised (Size_condition Any_size_error))

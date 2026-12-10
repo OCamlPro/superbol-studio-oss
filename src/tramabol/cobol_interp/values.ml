@@ -51,6 +51,4 @@ let manager ~options : manager =
 
     arithmetic = Update.arithmetic;
     compute = Update.compute ~options;
-    clear_size_error = Update.clear_size_error;
-    size_error = Update.size_error;
   }

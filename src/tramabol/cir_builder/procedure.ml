@@ -368,6 +368,7 @@ let loop_forever ~loc ~(body: _ loop_body) acc =
   switch_block ~terminator:(goto ~loc start) ~next:start acc |>
   body ~continue_at:start
 
+(** Returns the loop level of a VARYING or AFTER phrase. *)
 let varying_level { env; _ } (v: varying_phrase with_loc) =
   let { varying_ident; varying_from; varying_by; varying_until } = ~&v in
   let var = Expr.resolve_ident env (varying_ident &@<- v) in
@@ -395,7 +396,8 @@ let varying_level { env; _ } (v: varying_phrase with_loc) =
               Literal.create ~builder:env.builder (Integer_value Z.one &@<- v)
         in
         let targets = NEL.one { target; rounded = false } in
-        IR_arithmetic { operator = Add; operand; targets } &@<- v
+        IR_arithmetic { operator = Add; operand; targets;
+                        keep_on_size_error = false } &@<- v
   in
   { level_init = Some init;
     level_until = Expr.resolve_condition env varying_until;
@@ -523,17 +525,18 @@ let translate_arithmetic env ~operator ~statement stmt =
         map_nel (NEL.of_list targets)
           ~f:(translate_rounded_target env ~loc ~unsupported)
       in
-      { operator; operand; targets }
+      { operator; operand; targets; keep_on_size_error = false }
   | _ ->
       error unsupported
 
-(** Appends [unchecked] when there is no size error handler, and otherwise
-    closes the current block with the [checked] terminator. *)
-let translate_size_error_handlers visitor ~loc ~unchecked ~checked
+(** Appends [statement] to the current block.  With size error handlers, the
+    statement keeps its targets unchanged on a size error, and the block then
+    branches to the handlers. *)
+let translate_size_error_handlers visitor ~loc ~statement
     { dual_handler_pos; dual_handler_neg } acc =
   match dual_handler_pos, dual_handler_neg with
   | [], [] ->
-      append_statement unchecked acc
+      append_statement (statement ~keep_on_size_error:false) acc
   | _ ->
       let join, acc = reserve_label acc in
       let handler_label statements acc =
@@ -549,7 +552,13 @@ let translate_size_error_handlers visitor ~loc ~unchecked ~checked
         | _ -> open_at label acc |> translate_statements visitor statements |>
                end_block ~terminator:(goto ~loc join)
       in
-      end_block ~terminator:(checked ~on_size_error ~not_on_size_error) acc |>
+      let branch =
+        IR_branch { condition =
+                      Cond_exception_raised (Size_condition Any_size_error);
+                    if_true = on_size_error; if_false = not_on_size_error }
+      in
+      append_statement (statement ~keep_on_size_error:true) acc |>
+      end_block ~terminator:(Ok (branch &@ loc)) |>
       translate_handler on_size_error dual_handler_pos |>
       translate_handler not_on_size_error dual_handler_neg |>
       open_at join
@@ -559,11 +568,9 @@ let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
   let loc = ~@stmt in
   let arithmetic = translate_arithmetic env ~operator ~statement stmt in
   translate_size_error_handlers visitor ~loc ~&stmt.basic_arith_on_size_error
-    ~unchecked:(let+ a = arithmetic in IR_arithmetic a &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
-      let+ arithmetic in
-      IR_checked_arithmetic { arithmetic; on_size_error;
-                              not_on_size_error } &@ loc
+    ~statement:begin fun ~keep_on_size_error ->
+      let+ a = arithmetic in
+      IR_arithmetic { a with keep_on_size_error } &@ loc
     end acc
 
 let translate_compute_statement { env; _ } visitor stmt acc =
@@ -576,14 +583,12 @@ let translate_compute_statement { env; _ } visitor stmt acc =
       map_nel (NEL.of_list ~&stmt.compute_targets)
         ~f:(translate_rounded_target env ~loc ~unsupported)
     in
-    { compute_expr; compute_targets }
+    { compute_expr; compute_targets; compute_keep_on_size_error = false }
   in
   translate_size_error_handlers visitor ~loc ~&stmt.compute_on_size_error
-    ~unchecked:(let+ c = computation in IR_compute c &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
-      let+ computation in
-      IR_checked_compute { computation; on_size_error;
-                           not_on_size_error } &@ loc
+    ~statement:begin fun ~keep_on_size_error:compute_keep_on_size_error ->
+      let+ c = computation in
+      IR_compute { c with compute_keep_on_size_error } &@ loc
     end acc
 
 let translate_stop_statement env stmt =

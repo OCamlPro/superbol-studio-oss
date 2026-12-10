@@ -143,12 +143,10 @@ let manager: (field, unit, unit, unit, state, nondet) manager =
       Ok { state with rev_trace = line :: state.rev_trace }
     end;
     move = (fun ~vm:_ _ ~into:_ state -> Ok state);
-    arithmetic = begin fun ~vm:_ _ _ ~target:_ ~rounded:_ ~checked:_ state ->
+    arithmetic = begin fun ~vm:_ _ _ ~targets:_ ~keep_on_size_error:_ state ->
       Ok state
     end;
-    compute = (fun ~vm:_ _ ~targets:_ ~checked:_ state -> Ok state);
-    clear_size_error = (fun ~vm:_ state -> Ok state);
-    size_error = (fun ~vm:_ state -> Ok (state, ()));
+    compute = (fun ~vm:_ _ ~targets:_ ~keep_on_size_error:_ state -> Ok state);
     stop = begin fun ~vm:_ ?status state ->
       Ok (state, Option.value status ~default:"0")
     end;

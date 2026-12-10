@@ -72,7 +72,13 @@ let rec arithmetic ~options ~guarded ~vm d e =
 (** Exception codes of the EC-SIZE class, from libcob's [exception.def]. *)
 let ec_size_class = 0x1000
 
-(** Tells whether the last operation that can raise exceptions raised one
+(** Clears the current exceptions, then runs [f].  Call it before the
+    operation evaluates any arithmetic expression. *)
+let raising f =
+  cob_reset_exception_code ();
+  f ()
+
+(** Tells whether the last operation run with {!raising} raised an exception
     that satisfies [c]. *)
 let exception_raised (c: exception_condition) =
   let code = cob_get_exception_code () in
@@ -86,6 +92,7 @@ let condition ~options ~vm (c: _ condition) () : (state * bool, _) result =
       let* (), b = Field.access_field_reference ~vm right () in
       Ok ((), holds relation @@ S32.to_int_unsafe @@ cob_cmp a b)
   | Cond_numeric_compare { left; relation; right } ->
+      raising @@ fun () ->
       with_decimal begin fun a ->
         with_decimal begin fun b ->
           let* () = arithmetic ~options ~guarded:false ~vm a left in
