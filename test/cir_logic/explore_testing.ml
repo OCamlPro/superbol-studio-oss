@@ -41,7 +41,7 @@ let () =
   Cir_logic.Error.register_loc_retrievers ();
   Cir_logic.Printer.register_printers ()
 
-let builder: (field, unit, unit) Cir_builder.Types.builder =
+let builder ~fatal_exceptions : (field, unit, unit) Cir_builder.Types.builder =
   {
     create_record_data = begin fun record_definition ->
       Ok { record_memory = (); record_definition }
@@ -57,6 +57,7 @@ let builder: (field, unit, unit) Cir_builder.Types.builder =
     memory_size_in_bytes = Cobol_data.Memory.as_bytes;
     create_module_memory = (fun ~name:_ ~source_file:_ -> ());
     const_fields = Cir_builder.Types.CONST_TABLE.create 7;
+    fatal_exceptions;
   }
 
 let rec describe_field: field Cir_types.field -> field = function
@@ -161,7 +162,10 @@ let pp_path ppf = function
         (Cir_logic.Printer.pp_localized_runtime_errors
            ~platform:Prog_common.platform) errors
 
-let with_modules contents ~f =
+let with_modules
+    ?(fatal_exceptions = Cir_builder.Types.default_fatal_exceptions)
+    contents ~f =
+  let builder = builder ~fatal_exceptions in
   Prog_typeck.typeck contents |>
   Cobol_common.Diagnostics.show_n_forget ~set_status:false ~ppf:Fmt.stdout
     ~platform:Prog_common.platform |> fun typeck_outputs ->
@@ -175,9 +179,9 @@ let with_modules contents ~f =
   end typeck_outputs.group ()
 
 (** Prints the trace and outcome of every execution path. *)
-let explore ?max_steps contents =
+let explore ?max_steps ?fatal_exceptions contents =
   let options = { Cir_logic.Main.default_run_options with max_steps } in
-  with_modules contents ~f:begin fun m ->
+  with_modules ?fatal_exceptions contents ~f:begin fun m ->
     let Nondet paths =
       Cir_logic.Main.run_module ~options ~vm:manager m initial_state
     in

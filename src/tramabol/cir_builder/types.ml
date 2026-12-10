@@ -14,6 +14,7 @@
 open Cobol_common.Srcloc.TYPES
 open Cir_types
 
+module LIST = Cobol_common.Basics.LIST
 module NEL = Cobol_common.Basics.NEL
 
 (* --- *)
@@ -140,7 +141,13 @@ type ('f, 'r, 'm) builder =
       name:string -> source_file:string -> 'm;
 
     const_fields: 'f immutable_field CONST_TABLE.t;
+
+    fatal_exceptions: cobol_exception -> bool;
   }
+
+let default_fatal_exceptions: cobol_exception -> bool = function
+  | Bound _ -> true
+  | Size _ -> false
 
 type ('f, 'r, 'm) env =
   {

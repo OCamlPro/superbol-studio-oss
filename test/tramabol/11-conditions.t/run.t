@@ -96,5 +96,45 @@
   ----                 ^^^^^
      9                display "equal"
     10              else
-  Error: Division by zero
+  Error: Size error: division by zero
+  [1]
+  $ tramabol divisions.cob
+  OK
+  different
+  done
+  Terminated with status: 0
+  $ tramabol divisions.cob --fatal-division-by-zero
+  OK
+  divisions.cob:9.22-9.27:
+     6          77 Z             PIC 9      VALUE 0.
+     7          procedure division.
+     8              if A / B = 30 display "OK" end-if
+     9 >            if A / B = A / Z
+  ----                         ^^^^^
+    10                display "equal"
+    11              else
+  Error: Size error: division by zero
+  [1]
+  $ tramabol divisions.cob --fatal-size-error
+  OK
+  divisions.cob:9.22-9.27:
+     6          77 Z             PIC 9      VALUE 0.
+     7          procedure division.
+     8              if A / B = 30 display "OK" end-if
+     9 >            if A / B = A / Z
+  ----                         ^^^^^
+    10                display "equal"
+    11              else
+  Error: Size error: division by zero
+  [1]
+  $ tramabol nested-division.cob --fatal-division-by-zero
+  nested-division.cob:8.14-8.21:
+     5          77 B             PIC 9      VALUE 2.
+     6          77 Z             PIC 9      VALUE 0.
+     7          procedure division.
+     8 >            if (A / Z) / (B / Z) = 1
+  ----                 ^^^^^^^
+     9                display "equal"
+    10              else
+  Error: Size error: division by zero
   [1]

@@ -187,7 +187,10 @@ and exception_condition =
 
 (** Queries on the exceptions of the EC-SIZE class. *)
 and size_condition =
-  | Any_size_error                                            (* EC-SIZE, any *)
+  | Any_size_error                           (* EC-SIZE, any *)
+  | Division_by_zero_raised                  (* EC-SIZE-ZERO-DIVIDE *)
+  | Division_by_zero_raised_at of            (* EC-SIZE-ZERO-DIVIDE, at a [/] *)
+      (srcloc [@opaque])
 
 [@@deriving show { with_path = false }]
 

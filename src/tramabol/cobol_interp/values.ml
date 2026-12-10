@@ -23,9 +23,11 @@ let builder ~options : builder =
     create_module_memory = Module.create;
 
     const_fields = CONST_TABLE.create 42;
+
+    fatal_exceptions = options.fatal_exceptions;
   }
 
-let manager ~options : manager =
+let manager : manager =
   Cir_logic.Types.{
     mode = Det_mode;
 
@@ -38,7 +40,7 @@ let manager ~options : manager =
     field_value = Field.access_field_reference;
     data_value = Field.access_data_reference;
 
-    eval_condition = Eval.condition ~options;
+    eval_condition = Eval.condition;
 
     decide = Control.decide;
     decide_int_value = Control.decide_int_value;
@@ -50,5 +52,5 @@ let manager ~options : manager =
     move = Update.move;
 
     arithmetic = Update.arithmetic;
-    compute = Update.compute ~options;
+    compute = Update.compute;
   }

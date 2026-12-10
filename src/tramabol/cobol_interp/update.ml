@@ -43,12 +43,10 @@ let arithmetic ~vm operator operand ~targets ~keep_on_size_error state =
     state
   end (Ok state) targets
 
-let compute ~options ~vm expression ~targets ~keep_on_size_error state =
+let compute ~vm expression ~targets ~keep_on_size_error state =
   Eval.raising @@ fun () ->
   Eval.with_decimal begin fun d ->
-    let+ () =
-      Eval.arithmetic ~options ~guarded:keep_on_size_error ~vm d expression
-    in
+    let+ () = Eval.arithmetic ~vm d expression in
     NEL.iter targets ~f:begin fun (target, rounded) ->
       let options = store_options ~rounded ~keep_on_size_error in
       ignore (cob_decimal_get_field d target options : S32.t)

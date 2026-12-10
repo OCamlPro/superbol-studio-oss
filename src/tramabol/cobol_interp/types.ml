@@ -82,7 +82,7 @@ type evaluation_result =
 type options =
   {
     integer_literals: [`numeric_display | `binary_when_small_enough];
-    fatal_division_by_zero: bool;     (* when not guarded by an ON SIZE ERROR *)
+    fatal_exceptions: Cir_types.cobol_exception -> bool; (* see Cir_builder *)
     run_options: Cir_logic.Types.run_options;
   }
 
@@ -138,7 +138,6 @@ type Cir_logic.Types.runtime_error +=
         index_min: int;
         index_max: int;
       }
-  | Division_by_zero
 
 type errors =
   | Initialization_errors of Cir_builder.Types.errors
