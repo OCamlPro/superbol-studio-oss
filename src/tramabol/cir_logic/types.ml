@@ -48,6 +48,7 @@ type runtime_error +=
       {
         perform_stack_size: int;
       }
+  | Cobol_exception of cobol_exception
 
 type localized_runtime_errors = localized_runtime_error NEL.t
 and localized_runtime_error =
@@ -107,11 +108,6 @@ type run_options =
 
 type det = Deterministic_mode
 type nondet = Nondeterministic_mode
-
-(** COBOL exceptions... not represented for now.  May need to be part of
-    Cir_type if this kind of data needs to be manipulated explicitly by COBOL
-    operations... *)
-type cobol_exception = |
 
 type ('f, 'bool, 'r, 'm, 's, 'k) manager =
   {

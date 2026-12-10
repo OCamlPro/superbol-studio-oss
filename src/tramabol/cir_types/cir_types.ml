@@ -162,6 +162,35 @@ and arithmetic_binop =
 
 [@@deriving show { with_path = false }]
 
+(** {2 Exceptions}
+
+    Constructors follow the ISO EC-... names.  These names form a hierarchy:
+    for instance, the class EC-SIZE holds EC-SIZE-ZERO-DIVIDE. *)
+
+(** Exceptions that end the program, grouped by class. *)
+type cobol_exception =
+  | Bound of bound_exception                                      (* EC-BOUND *)
+  | Size of size_exception                                        (* EC-SIZE *)
+
+and bound_exception =
+  | Subscript_out_of_bounds                             (* EC-BOUND-SUBSCRIPT *)
+  | Invalid_refmod                                      (* EC-BOUND-REF-MOD *)
+
+and size_exception =
+  | Division_by_zero                                   (* EC-SIZE-ZERO-DIVIDE *)
+  | Other_size_error                                   (* other EC-SIZE-* *)
+
+(** Queries on the exceptions that the last operation raised.  Only operations
+    that can raise exceptions count. *)
+and exception_condition =
+  | Size_condition of size_condition                               (* EC-SIZE *)
+
+(** Queries on the exceptions of the EC-SIZE class. *)
+and size_condition =
+  | Any_size_error                                            (* EC-SIZE, any *)
+
+[@@deriving show { with_path = false }]
+
 (** Atomic conditions: logical connectives are expressed with branches. *)
 type 'f condition =
   | Cond_compare of
@@ -181,6 +210,8 @@ type 'f condition =
         subject: 'f field_reference;
         class_test: class_test;
       }
+  | Cond_exception_raised of
+      exception_condition
 
 and relation =
   | Equal
@@ -323,6 +354,7 @@ and 'f terminator =
         on_size_error: label;
         not_on_size_error: label;
       }
+  | IR_fatal of cobol_exception             (* ends the run unit; uncatchable *)
   | IR_stop of
       {
         optional_status: 'f data_reference option;

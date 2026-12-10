@@ -69,6 +69,16 @@ let rec arithmetic ~options ~guarded ~vm d e =
         else Ok (decimal_operation operator d d')
       end
 
+(** Exception codes of the EC-SIZE class, from libcob's [exception.def]. *)
+let ec_size_class = 0x1000
+
+(** Tells whether the last operation that can raise exceptions raised one
+    that satisfies [c]. *)
+let exception_raised (c: exception_condition) =
+  let code = cob_get_exception_code () in
+  match c with
+  | Size_condition Any_size_error -> code land 0xff00 = ec_size_class
+
 let condition ~options ~vm (c: _ condition) () : (state * bool, _) result =
   match c with
   | Cond_compare { left; relation; right } ->
@@ -86,3 +96,5 @@ let condition ~options ~vm (c: _ condition) () : (state * bool, _) result =
   | Cond_class { subject; class_test = t } ->
       let* (), f = Field.access_field_reference ~vm subject () in
       Ok ((), S32.(compare (class_test t f) zero) <> 0)
+  | Cond_exception_raised c ->
+      Ok ((), exception_raised c)

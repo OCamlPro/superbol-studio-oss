@@ -54,8 +54,5 @@ let clear_size_error ~vm:_ state =
   cob_reset_exception_code ();
   Ok state
 
-(** Exception codes of the EC-SIZE class (as per libcob's `exception.def`). *)
-let ec_size_class = 0x1000
-
 let size_error ~vm:_ state =
-  Ok (state, cob_get_exception_code () land 0xff00 = ec_size_class)
+  Ok (state, Eval.exception_raised (Size_condition Any_size_error))

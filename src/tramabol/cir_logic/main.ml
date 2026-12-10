@@ -177,6 +177,8 @@ let run_terminator ~options ~vm ({ stack; state } as config) term =
   | IR_checked_compute { computation; on_size_error; not_on_size_error } ->
       run_checked ~vm ~on_size_error ~not_on_size_error stack state
         ~run:(run_compute ~vm computation)
+  | IR_fatal e ->
+      runtime_error @@ Cobol_exception e
   | IR_goback ->
       leave_activation ~vm config
   | IR_exit_program { fallthrough } ->

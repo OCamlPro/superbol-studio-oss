@@ -42,7 +42,8 @@ let register_loc_retrievers () =
   register_runtime_error_loc_retriever begin function
     | Unsupported_runtime_operation _
     | Step_budget_exhausted _
-    | Perform_stack_overflow _ ->
+    | Perform_stack_overflow _
+    | Cobol_exception _ ->
         None
     | _ ->
         None
