@@ -43,17 +43,24 @@ let read_lines ic =
   in
   read []
 
+(* Whether the words of [command] start with those of [name] *)
+let rec names name command =
+  match name, command with
+  | [], _ -> true
+  | w :: name, w' :: command -> w = w' && names name command
+  | _ :: _, [] -> false
+
 (* Whether [command] starts with the name of one of [subcommands]
    (e.g. [cache analyze]). *)
 let names_subcommand ~subcommands command =
   List.exists begin fun { sub_name; _ } ->
-    let rec is_prefix = function
-      | [], _ -> true
-      | w :: name, w' :: command -> w = w' && is_prefix (name, command)
-      | _ :: _, [] -> false
-    in
-    is_prefix (String.split_on_char ' ' sub_name, command)
+    names (String.split_on_char ' ' sub_name) command
   end subcommands
+
+(* Whether [command] starts with the name of a reducible sub-command *)
+let is_reducible command =
+  List.exists (fun sub_name -> names (String.split_on_char ' ' sub_name) command)
+    (Parallel_batches.reducible_names ())
 
 (** [make ~subcommands ~run_in_process] is the sub-command, that runs any of
     [subcommands]; [run_in_process args] runs this program with the arguments
@@ -90,7 +97,12 @@ let make ~subcommands ~run_in_process =
        in
        let jobs, batch_size = parallel () in
        if files <> [] then
-         Parallel_batches.run ~jobs ?batch_size ~progress:(progress ())
+         let reduce =
+           if is_reducible command
+           then Some (fun () -> run_in_process (command @ ["--"]))
+           else None
+         in
+         Parallel_batches.run ~jobs ?batch_size ?reduce ~progress:(progress ())
            ~command ~args:[] files
            ~sequential:(fun files -> run_in_process (command @ "--" :: files)))
     ~args:(parallel_args @ progress_arg @ list_args @
@@ -126,6 +138,9 @@ let make ~subcommands ~run_in_process =
                          end rather than that of the given files.  Outputs are \
                          colored as those of this command, and laid out with \
                          the same margins.";
+                     `P "Some sub-commands combine the results of every batch: \
+                         they are then run a last time, without files, once \
+                         every batch has ended.";
                      `P "With a single job, or in builds of this program into \
                          JavaScript, SUB-COMMAND is run on every file at once, \
                          within the same process." ];

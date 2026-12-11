@@ -18,6 +18,32 @@
     JavaScript). *)
 val supported: bool
 
+(** Witness of a sub-command whose batches exchange results of type ['a]
+    (see {!run}). *)
+type 'a reducible
+
+(** [reducible sub_name] declares that the sub-command [sub_name] combines
+    the results of its batches.  Give the witness a monomorphic type, so that
+    batches and the final run agree on the type of results. *)
+val reducible: string -> 'a reducible
+
+(** Names of the sub-commands declared with {!reducible} *)
+val reducible_names: unit -> string list
+
+(** Role of the current run of a sub-command w.r.t {!run}. *)
+type 'a role =
+  | Standalone
+  (** not run by {!run}, or run on every file at once *)
+  | Batch of ('a -> unit)
+  (** run on one batch of files among others; the function stores the result
+      of the batch for the final run, and raises [Invalid_argument] if the
+      result holds closures *)
+  | Reduce of 'a list
+  (** final run, after every batch has ended, with the results of every batch
+      that stored one, in the order of batches *)
+
+val role: 'a reducible -> 'a role
+
 (** [run ~jobs ?batch_size ~command ~args ~sequential files] splits [files]
     into batches of [batch_size] files, and runs this program as [<command>
     <args> -- <batch>] in a process of its own for each (preceded by [-v] as
@@ -36,12 +62,16 @@ val supported: bool
     [batch_size] defaults to the size that splits [files] into [jobs] batches,
     up to 25 files.
 
+    When [reduce] is given, each process runs in the [Batch] role, and
+    [reduce ()] is called once they have all ended, in the [Reduce] role.
+
     When [jobs] is less than 2 or there is a single batch, or if processes
     cannot be started (see {!supported}), [sequential files] is called
-    instead. *)
+    instead, in the [Standalone] role. *)
 val run
   : jobs: int
   -> ?batch_size: int
+  -> ?reduce: (unit -> unit)
   -> progress: Common_args.progress_display
   -> command: string list
   -> args: string list
