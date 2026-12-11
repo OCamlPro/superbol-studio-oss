@@ -127,8 +127,8 @@ let%expect_test "occurs-fixed-3" =
     Item definition: {
       table
       offset: 0
-      size: 1344
-      size-max: 1344
+      size: 1680
+      size-max: 1680
       range: {
         span: fixed-length: 42
       }
@@ -136,16 +136,16 @@ let%expect_test "occurs-fixed-3" =
         qualname: TAB
         leading ranges: 1
         offset: 0
-        size: 32
-        size-max: 32
+        size: 40
+        size-max: 40
         layout: {
           structure
           fields: {
             filler
             leading ranges: 1
             offset: 0
-            size: 16
-            size-max: 16
+            size: 24
+            size-max: 24
             layout: {
               elementary
               usage: {
@@ -156,7 +156,7 @@ let%expect_test "occurs-fixed-3" =
           }{
             filler
             leading ranges: 1
-            offset: 16
+            offset: 24
             size: 16
             size-max: 16
             layout: {

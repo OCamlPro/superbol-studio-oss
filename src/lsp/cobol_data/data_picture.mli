@@ -202,15 +202,25 @@ val is_signed_numeric: picture -> bool
 val numeric_scale: picture -> (int, category) result
 val numeric_info: picture -> (common_numeric_info, category) result
 
-(** Size of the underlying data; corresponds to the number of "characters" for
-    usage DISPLAY; does not take the sign of numeric items into account. *)
+(** Number of characters or digits of the data, without insertion characters;
+    counts scaling positions (P) as digits, and does not take the sign of
+    numeric items into account. *)
 val data_size: picture -> int
 
-(** Actual storage size for items of usage DISPLAY. *)
-val display_size: ?sign_separate: bool -> picture -> int
+(** Number of scaling positions (P).  They count as digits and take no
+    storage.  Returns 0 for a picture that is not numeric. *)
+val scaling_positions: picture -> int
 
-(** Display size after editions; corresponds to "size" in standards *)
+(** Number of digits held in storage for a numeric item: {!data_size} without
+    the scaling positions. *)
+val storage_digits: picture -> int
+
+(** Display size after editions; corresponds to "size" in standards: counts
+    insertion characters, and no scaling position. *)
 val edited_size: ?sign_separate: bool -> picture -> int
+
+(** Actual storage size for items of usage DISPLAY: same as {!edited_size}. *)
+val display_size: ?sign_separate: bool -> picture -> int
 
 val of_string: config -> string ->
   (picture,

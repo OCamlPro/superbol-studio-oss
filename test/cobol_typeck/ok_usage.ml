@@ -1072,6 +1072,50 @@ let%expect_test "usage-comp-x-n" =
     N4: bytes=2 signed=false scaling=0 truncation=digits(4)
     AN2: bytes=2 signed=false scaling=0 truncation=native |}];;
 
+(* Scaling positions (P) hold no digit in storage: the sizes of the two tests
+   below are the ones GnuCOBOL gives. *)
+
+let scaled_binary_items =
+  prog "usage-binary-scaled"
+    ~working_storage:{|
+       77 B1 PIC 9(2)PP COMP.
+       77 B2 PIC 9(3)PP COMP.
+       77 B3 PIC 9(4)PPPP COMP.
+       77 B4 PIC PPP9(2) COMP.
+       77 B5 PIC SVPP9(7) COMP.
+       77 B6 PIC 9(8)PP COMP.
+       77 B7 PIC S9(3)PP COMP-5.
+       77 B8 PIC 9(3)PP COMP-X.
+       77 B9 PIC 9(5)PP COMP.
+    |}
+
+let%expect_test "usage-binary-scaled" =
+  show_binary_sizes scaled_binary_items;
+  [%expect {|
+    B1: bytes=1 signed=false scaling=-2 truncation=digits(4)
+    B2: bytes=2 signed=false scaling=-2 truncation=digits(5)
+    B3: bytes=2 signed=false scaling=-4 truncation=digits(8)
+    B4: bytes=1 signed=false scaling=5 truncation=digits(5)
+    B5: bytes=4 signed=true scaling=9 truncation=digits(9)
+    B6: bytes=4 signed=false scaling=-2 truncation=digits(10)
+    B7: bytes=2 signed=true scaling=-2 truncation=native
+    B8: bytes=2 signed=false scaling=-2 truncation=digits(5)
+    B9: bytes=4 signed=false scaling=-2 truncation=digits(7) |}];;
+
+let%expect_test "usage-binary-scaled-mf" =
+  show_binary_sizes ~parser_options:mf_binary_sizing_options
+    scaled_binary_items;
+  [%expect {|
+    B1: bytes=1 signed=false scaling=-2 truncation=digits(4)
+    B2: bytes=2 signed=false scaling=-2 truncation=digits(5)
+    B3: bytes=2 signed=false scaling=-4 truncation=digits(8)
+    B4: bytes=1 signed=false scaling=5 truncation=digits(5)
+    B5: bytes=4 signed=true scaling=9 truncation=digits(9)
+    B6: bytes=4 signed=false scaling=-2 truncation=digits(10)
+    B7: bytes=2 signed=true scaling=-2 truncation=native
+    B8: bytes=2 signed=false scaling=-2 truncation=digits(5)
+    B9: bytes=3 signed=false scaling=-2 truncation=digits(7) |}];;
+
 let%expect_test "usage-comp-x-errors" =
   show_binary_sizes @@ prog "usage-comp-x-errors"
     ~working_storage:{|

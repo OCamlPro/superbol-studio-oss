@@ -354,16 +354,9 @@ let data_size: category -> int = function
   | FloatNum { digits; exponent_digits; _ } ->
       digits + exponent_digits
 
-(** Actual storage size for items of usage DISPLAY. *)
-let display_size ?(sign_separate = false) : category -> int = function
-  | FixedNum { digits; signed = true; _ } ->
-      digits + if sign_separate then 1 else 0
-  | category ->
-      data_size category
-
 (** Display size including editing characters (insertion symbols, sign position,
-    etc.), as opposed to {!data_size} which gives the underlying storage size
-    (digits only for numerics). *)
+    etc.), as opposed to {!data_size} which gives the number of characters or
+    digits only.  Scaling positions (P) count as digits here. *)
 let edited_size ?(sign_separate = false) : category -> int =
   let simple_insertion_size { simple_insertion_symbols = symbols; _ } =
     symbols.symbol_occurences in
@@ -372,6 +365,7 @@ let edited_size ?(sign_separate = false) : category -> int =
   and basic_editions_size basics =
     List.fold_left begin fun s -> function
       | SimpleInsertion i -> s + simple_insertion_size i
+      | FixedInsertion { fixed_insertion_symbol = CR | DB; _ } -> s + 2
       | SpecialInsertion _
       | FixedInsertion _ -> s + 1
     end 0 basics
@@ -392,7 +386,8 @@ let edited_size ?(sign_separate = false) : category -> int =
   | FixedNum { digits; signed; editions; _ } ->
       digits + editions_size editions + if signed && sign_separate then 1 else 0
   | FloatNum { digits; exponent_digits; editions; _ } ->
-      digits + exponent_digits + basic_editions_size editions
+      (* E and the sign of the exponent take one character each. *)
+      digits + exponent_digits + basic_editions_size editions + 2
 
 (* --- *)
 
@@ -1297,8 +1292,15 @@ let numeric_info pic = match pic.category with
   | cat ->
       Error cat
 let data_size pic = data_size pic.category
-let display_size ?sign_separate pic = display_size ?sign_separate pic.category
-let edited_size ?sign_separate pic = edited_size ?sign_separate pic.category
+let scaling_positions pic =
+  List.fold_left begin fun acc -> function
+    | { symbol = P; symbol_occurences = n } -> acc + n
+    | _ -> acc
+  end 0 pic.pic
+let storage_digits pic = data_size pic - scaling_positions pic
+let edited_size ?sign_separate pic =
+  edited_size ?sign_separate pic.category - scaling_positions pic
+let display_size = edited_size
 
 (* --- *)
 

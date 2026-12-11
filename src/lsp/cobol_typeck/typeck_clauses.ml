@@ -360,6 +360,9 @@ let native_byte_order { typeck_options = o; _ } =
 let binary_from_numeric_info ~data_config ?(native_truncation = true)
     ~byte_order diags ?picture PIC.TYPES.{ digits; scale = scaling; signed } =
   let byte_size =
+    (* Scaling positions (P) hold no digit in storage. *)
+    let digits =
+      digits - Option.fold ~none:0 ~some:PIC.scaling_positions picture in
     byte_size_of_int @@
     match data_config.typeck_options.binary_size with
     | B_2_4_8 ->
@@ -417,7 +420,7 @@ let display_usage_from_picture diags ~data_config (picture: picture) =
   | Alphabetic _
   | Alphanumeric _
   | National _ ->                                   (* TODO: National_display? *)
-      diags, Ok (Alphanumeric { picture; size = PIC.data_size picture })
+      diags, Ok (Alphanumeric { picture; size = PIC.display_size picture })
   | Boolean _
   | FixedNum _
   | FloatNum _ ->
@@ -532,9 +535,10 @@ let comp_x_usage ~data_config diags ~item_loc given_picture usage comp =
                                                           feature }
         in
         let byte_size =
+          let stored = PIC.storage_digits picture in
           byte_size_of_int @@
-          if digits > 36 then 16
-          else unsigned_bytes_for_digits.(max 0 digits)
+          if stored > 36 then 16
+          else unsigned_bytes_for_digits.(max 0 stored)
         in
         diags, Ok (Binary { picture = Some picture; signed; scaling; byte_size;
                             truncation = Truncate_to_digits { digits };
