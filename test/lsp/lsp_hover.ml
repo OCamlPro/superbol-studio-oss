@@ -563,7 +563,7 @@ let%expect_test "hover-datadef-vars-usage" =
     PIC -BZZZ,ZZ9.99 USAGE DISPLAY
     ```
     *e.g,* [`        0.00`] (0), [`  123,456.78`] (123456.78)
-    - 8 bytes
+    - 12 bytes
     (line 6, character 11):
     __rootdir__/prog.cob:7.11-7.15:
        4           DATA DIVISION.
@@ -676,7 +676,7 @@ let%expect_test "hover-datadef-vars-usage" =
     PIC $++/+.+B+ USAGE DISPLAY
     ```
     *e.g,* [`         `] (0), [`$+1/2.3 4`] (12.34)
-    - 4 bytes
+    - 9 bytes
     (line 13, character 11):
     __rootdir__/prog.cob:14.11-14.15:
       11           01 VAR7 USAGE POINTER.

@@ -67,8 +67,8 @@ let size = function
   | Packed_decimal { picture; with_sign_nibble } ->
       MEM.(mult_int byte_size @@
            if with_sign_nibble
-           then PIC.data_size picture / 2 + 1
-           else (PIC.data_size picture + 1) / 2)
+           then PIC.storage_digits picture / 2 + 1
+           else (PIC.storage_digits picture + 1) / 2)
   | Pointer _ ->
       MEM.size_of_pointer
   | Program_pointer _ ->

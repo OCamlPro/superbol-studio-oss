@@ -388,3 +388,113 @@ let%expect_test "pic-with-space-in-parens" =
       }
     }
   } |}]
+
+(** Shows the size in bytes of each elementary item. *)
+let show_byte_sizes contents =
+  Prog_typeck.typeck contents |>
+  Cobol_common.Diagnostics.show_n_forget ~set_status:false ~ppf:Fmt.stdout
+    ~platform:Prog_common.platform |>
+  begin fun Cobol_typeck.Outputs.{ group; _ } ->
+    Cobol_unit.Visitor.fold_unit_group object
+      inherit [unit] Cobol_unit.Visitor.folder
+      method! fold_item_definition' { payload = def; _ } () =
+        Cobol_common.Visitor.skip_children @@
+        match def with
+        | Field { field_qualname = Some name; field_size;
+                  field_layout = Elementary_field _; _ } ->
+            Pretty.out "%a: %d@."
+              Cobol_ptree.pp_qualname' name
+              (Cobol_data.Memory.as_bytes field_size)
+        | _ ->
+            ()
+    end group ()
+  end
+
+(* The sizes of the two tests below are the ones GnuCOBOL gives, except for
+   E1 and E2, where it does not count the sign of the exponent. *)
+
+let%expect_test "edited-item-sizes" =
+  show_byte_sizes @@ prog "edited-item-sizes"
+    ~working_storage:{|
+       77 X1 PIC XX/XX.
+       77 X2 PIC X(3)BX(2).
+       77 X3 PIC X(2)0X(2).
+       77 A1 PIC A(2)BA(2).
+       77 N1 PIC 9(3)B9(3).
+       77 N2 PIC 9(2)/9(2)/9(4).
+       77 N3 PIC 0009.
+       77 Z1 PIC ZZ9.99.
+       77 Z2 PIC **9.99.
+       77 Z3 PIC ZZ,ZZ9.
+       77 Z4 PIC Z(3),Z(3).ZZ.
+       77 Z5 PIC Z(4).
+       77 S1 PIC +9(3).
+       77 S2 PIC 9(3)-.
+       77 S3 PIC -9(3).99.
+       77 S4 PIC 9(3).99+.
+       77 S5 PIC 9(3)CR.
+       77 S6 PIC 9(3)DB.
+       77 F1 PIC -(4)9.
+       77 F2 PIC +(5).
+       77 F3 PIC ++,++9.99.
+       77 C1 PIC $9(3).99.
+       77 C2 PIC $(5).
+       77 C3 PIC $$,$$9.99.
+       77 C4 PIC $$$$.99CR.
+       77 C5 PIC $ZZ9.99-.
+       77 E1 PIC +9.99E+99.
+       77 E2 PIC 9.9E+99.
+    |};
+  [%expect {|
+    X1: 5
+    X2: 6
+    X3: 5
+    A1: 5
+    N1: 7
+    N2: 10
+    N3: 4
+    Z1: 6
+    Z2: 6
+    Z3: 6
+    Z4: 10
+    Z5: 4
+    S1: 4
+    S2: 4
+    S3: 7
+    S4: 7
+    S5: 5
+    S6: 5
+    F1: 5
+    F2: 5
+    F3: 9
+    C1: 7
+    C2: 5
+    C3: 9
+    C4: 9
+    C5: 8
+    E1: 9
+    E2: 7 |}];;
+
+let%expect_test "scaled-item-sizes" =
+  show_byte_sizes @@ prog "scaled-item-sizes"
+    ~working_storage:{|
+       77 D1 PIC 9(3)PP.
+       77 D2 PIC VPP999.
+       77 D3 PIC S9(3)PP.
+       77 D4 PIC S9(3)PP SIGN LEADING SEPARATE.
+       77 D5 PIC ZZ9PP.
+       77 P1 PIC 9(3)PP COMP-3.
+       77 P2 PIC VPP999 COMP-3.
+       77 P3 PIC SPP9(3) COMP-3.
+       77 P4 PIC 9(3)PP COMP-6.
+    |};
+  [%expect {|
+    D1: 3
+    D2: 3
+    D3: 3
+    D4: 4
+    D5: 3
+    P1: 2
+    P2: 2
+    P3: 2
+    P4: 2 |}];;
