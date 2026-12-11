@@ -136,3 +136,30 @@ let%expect_test "reentry" =
            goback.
   |};
   [%expect {| WORKING-STORAGE initializations: 1 |}]
+
+let%expect_test "zero-divide-checks" =
+  Explore_testing.explore {|
+       program-id. prog.
+       data division.
+       working-storage section.
+       77 D             PIC 9.
+       77 X             PIC 9.
+       procedure division.
+           compute X = 6 / D
+           display "end".
+  |} ~fatal_exceptions:begin function
+    | Size Division_by_zero -> true
+    | e -> Cir_builder.Types.default_fatal_exceptions e
+  end;
+  [%expect {|
+    prog.cob:8.23-8.28:
+       5          77 D             PIC 9.
+       6          77 X             PIC 9.
+       7          procedure division.
+       8 >            compute X = 6 / D
+    ----                          ^^^^^
+       9              display "end".
+      10
+    Error: Size error: division by zero
+
+    "end" (status 0) |}]

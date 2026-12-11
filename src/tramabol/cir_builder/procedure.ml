@@ -142,38 +142,168 @@ let append_option stmt acc =
 let goto ~loc label =
   Ok (IR_goto label &@ loc)
 
-(** Closes the current block with branches on [condition], without opening any
-    new block. *)
-let rec branch_on ~loc (condition: _ Expr.logical_condition)
+(* --- *)
+
+(** A check for a fatal exception.  If the preceding statement raised
+    [check_condition], the program stops with [check_exception] at
+    [check_loc]. *)
+type check =
+  {
+    check_condition: exception_condition;
+    check_exception: cobol_exception;
+    check_loc: srcloc;
+  }
+
+(** A block at [fatal_label] that stops the program with [fatal_exception]. *)
+type fatal_block =
+  {
+    fatal_label: label;
+    fatal_exception: cobol_exception;
+    fatal_loc: srcloc;
+  }
+
+(** Returns one check per division at [locs].  Each check tests whether the
+    division at its location was the first to divide by zero. *)
+let division_checks locs =
+  List.map begin fun loc ->
+    { check_condition = Size_condition (Division_by_zero_raised_at loc);
+      check_exception = Size Division_by_zero;
+      check_loc = loc }
+  end locs
+
+(** Returns the enabled checks for the divisions in the atomic [condition]. *)
+let condition_checks { builder; _ } condition =
+  if builder.fatal_exceptions (Size Division_by_zero)
+  then division_checks (Expr.condition_division_locs condition)
+  else []
+
+(** Returns the enabled checks for a statement at [loc] that evaluates [exprs]
+    and has no ON SIZE ERROR phrase. *)
+let size_error_checks { builder; _ } ~loc exprs =
+  LIST.append
+    (if builder.fatal_exceptions (Size Division_by_zero)
+     then division_checks (Expr.division_locs exprs)
+     else [])
+    (if builder.fatal_exceptions (Size Other_size_error)
+     then [{ check_condition = Size_condition Any_size_error;
+             check_exception = Size Other_size_error;
+             check_loc = loc }]
+     else [])
+
+(** Reserves a fatal block for each check in [checks].  Returns the branches to
+    these blocks, as pairs of a condition and a label, and the blocks. *)
+let reserve_fatal_blocks checks acc =
+  let rev_branches, rev_blocks, acc =
+    List.fold_left begin fun (rev_branches, rev_blocks, acc) check ->
+      let fatal_label, acc = reserve_label acc in
+      let block = { fatal_label;
+                    fatal_exception = check.check_exception;
+                    fatal_loc = check.check_loc } in
+      (check.check_condition, fatal_label) :: rev_branches,
+      block :: rev_blocks, acc
+    end ([], [], acc) checks
+  in
+  List.rev rev_branches, List.rev rev_blocks, acc
+
+(** Emits the fatal [blocks].  Call it only after closing the current block. *)
+let emit_fatal_blocks blocks acc =
+  List.fold_left begin fun acc { fatal_label; fatal_exception; fatal_loc } ->
+    open_at fatal_label acc |>
+    end_block ~terminator:(Ok (IR_fatal fatal_exception &@ fatal_loc))
+  end acc blocks
+
+(** Closes the current block with a chain that tests [branches], in order.  The
+    chain jumps to the label of the first condition that holds, or to [continue]
+    otherwise. *)
+let rec check_chain ~loc branches ~continue acc =
+  let branch condition ~if_true ~if_false =
+    let condition = Cond_exception_raised condition in
+    Ok (IR_branch { condition; if_true; if_false } &@ loc)
+  in
+  match branches with
+  | [] ->
+      end_block ~terminator:(goto ~loc continue) acc
+  | [condition, label] ->
+      end_block acc
+        ~terminator:(branch condition ~if_true:label ~if_false:continue)
+  | (condition, label) :: branches ->
+      let next, acc = reserve_label acc in
+      end_block acc ~terminator:(branch condition ~if_true:label ~if_false:next) |>
+      open_at next |>
+      check_chain ~loc branches ~continue
+
+(** Closes the current block with a chain of [checks], unless [checks] is empty,
+    then opens a block that runs when no check fails. *)
+let append_checks ~loc checks acc =
+  match checks with
+  | [] ->
+      acc
+  | _ ->
+      let branches, blocks, acc = reserve_fatal_blocks checks acc in
+      let continue, acc = reserve_label acc in
+      check_chain ~loc branches ~continue acc |>
+      emit_fatal_blocks blocks |>
+      open_at continue
+
+(* --- *)
+
+(** Closes the current block with branches that jump to [if_true] when
+    [condition] holds, and to [if_false] otherwise.  No new block is opened
+    afterwards. *)
+let rec branch_on env ~loc (condition: _ Expr.logical_condition)
     ~if_true ~if_false acc =
   match condition with
   | Constant c ->
       end_block acc ~terminator:(goto ~loc (if c then if_true else if_false))
   | Test condition ->
-      end_block acc
-        ~terminator:(Ok (IR_branch { condition; if_true; if_false } &@ loc))
+      branch_on_test env ~loc condition ~if_true ~if_false acc
   | Negation c ->
-      branch_on ~loc c ~if_true:if_false ~if_false:if_true acc
+      branch_on env ~loc c ~if_true:if_false ~if_false:if_true acc
   | Conjunction (a, b) ->
       let next, acc = reserve_label acc in
-      branch_on ~loc a ~if_true:next ~if_false acc |> open_at next |>
-      branch_on ~loc b ~if_true ~if_false
+      branch_on env ~loc a ~if_true:next ~if_false acc |> open_at next |>
+      branch_on env ~loc b ~if_true ~if_false
   | Disjunction (a, b) ->
       let next, acc = reserve_label acc in
-      branch_on ~loc a ~if_true ~if_false:next acc |> open_at next |>
-      branch_on ~loc b ~if_true ~if_false
+      branch_on env ~loc a ~if_true ~if_false:next acc |> open_at next |>
+      branch_on env ~loc b ~if_true ~if_false
   | Equivalence (a, b) ->
       let a_true, acc = reserve_label acc in
       let a_false, acc = reserve_label acc in
-      branch_on ~loc a ~if_true:a_true ~if_false:a_false acc |>
+      branch_on env ~loc a ~if_true:a_true ~if_false:a_false acc |>
       open_at a_true |>
-      branch_on ~loc b ~if_true ~if_false |>
+      branch_on env ~loc b ~if_true ~if_false |>
       open_at a_false |>
-      branch_on ~loc b ~if_true:if_false ~if_false:if_true
+      branch_on env ~loc b ~if_true:if_false ~if_false:if_true
 
-let branch ~loc condition ~if_true ~if_false acc =
+(** Like [branch_on], for the atomic [condition].  Each outgoing edge runs the
+    checks of [condition] before it reaches its target.  Both edges share the
+    same fatal blocks. *)
+and branch_on_test env ~loc condition ~if_true ~if_false acc =
+  match condition_checks env condition with
+  | [] ->
+      end_block acc
+        ~terminator:(Ok (IR_branch { condition; if_true; if_false } &@ loc))
+  | checks ->
+      let branches, blocks, acc = reserve_fatal_blocks checks acc in
+      let checked_true, acc = reserve_label acc in
+      let checked_false, acc = reserve_label acc in
+      let terminator =
+        IR_branch { condition; if_true = checked_true;
+                    if_false = checked_false } &@ loc
+      in
+      end_block ~terminator:(Ok terminator) acc |>
+      open_at checked_true |>
+      check_chain ~loc branches ~continue:if_true |>
+      open_at checked_false |>
+      check_chain ~loc branches ~continue:if_false |>
+      emit_fatal_blocks blocks
+
+(** Like [branch_on], but ends the block with the errors of [condition] if it
+    failed to resolve. *)
+let branch env ~loc condition ~if_true ~if_false acc =
   match condition with
-  | Ok condition -> branch_on ~loc condition ~if_true ~if_false acc
+  | Ok condition -> branch_on env ~loc condition ~if_true ~if_false acc
   | Error _ as terminator -> end_block ~terminator acc
 
 let implicit_stop ~loc =
@@ -232,14 +362,15 @@ let translate_if_statement { env; _ } visitor stmt acc =
   let join, acc = reserve_label acc in
   let condition = Expr.resolve_condition env ~&stmt.condition in
   let goto_join = Ok (IR_goto join &@<- stmt) in
-  branch ~loc:~@stmt condition ~if_true ~if_false acc |>
+  branch env ~loc:~@stmt condition ~if_true ~if_false acc |>
   open_at if_true |>
   translate_statements visitor ~&stmt.then_branch |>
   switch_block ~terminator:goto_join ~next:if_false |>
   translate_statements visitor ~&stmt.else_branch |>
   switch_block ~terminator:goto_join ~next:join
 
-(** WHEN phrases are tested in order. *)
+(** Tests the WHEN phrases in order, and runs the actions of the first one that
+    matches.  Runs the WHEN OTHER actions if none matches. *)
 let translate_evaluate_statement { env; _ } visitor stmt acc =
   let loc = ~@stmt in
   let join, acc = reserve_label acc in
@@ -250,7 +381,7 @@ let translate_evaluate_statement { env; _ } visitor stmt acc =
     let condition =
       Expr.resolve_selection env ~&stmt.eval_subjects eval_selection
     in
-    branch ~loc condition ~if_true:actions ~if_false:next acc |>
+    branch env ~loc condition ~if_true:actions ~if_false:next acc |>
     open_at actions |>
     translate_statements visitor eval_actions |>
     switch_block ~terminator:goto_join ~next
@@ -293,16 +424,17 @@ let emit_step ?reinit ~loc level ~label ~next acc =
       append_option (Option.join reinit) |>
       end_block ~terminator:(goto ~loc next)
 
-(** Inner levels are initialized upon entry, and then re-initialized right after
-    every step of their outer level. *)
-let loop_with_test_before ~loc ~(body: _ loop_body) ~exit levels acc =
+(** Builds a loop that tests the condition of each level before it runs the
+    inner levels or the body.  Initializes all levels on entry.  Re-initializes
+    each inner level after every step of its outer level. *)
+let loop_with_test_before env ~loc ~(body: _ loop_body) ~exit levels acc =
   let rec aux ~exit (level, inner_levels) acc =
     let test, acc = reserve_label acc in
     let enter, acc = reserve_label acc in
     let step, acc = reserve_step_label level ~test acc in
     let acc =
       switch_block ~terminator:(goto ~loc test) ~next:test acc |>
-      branch ~loc level.level_until ~if_true:exit ~if_false:enter |>
+      branch env ~loc level.level_until ~if_true:exit ~if_false:enter |>
       open_at enter
     in
     match inner_levels with
@@ -319,7 +451,9 @@ let loop_with_test_before ~loc ~(body: _ loop_body) ~exit levels acc =
   end acc (level :: inner_levels) |>
   aux ~exit levels
 
-let rec loop_with_test_after ~loc ~(body: _ loop_body) ~exit
+(** Builds a loop that tests the condition of each level after it runs the inner
+    levels or the body.  Initializes each level when it starts. *)
+let rec loop_with_test_after env ~loc ~(body: _ loop_body) ~exit
     (level, inner_levels) acc =
   let start, acc = reserve_label acc in
   let test, acc = reserve_label acc in
@@ -332,11 +466,11 @@ let rec loop_with_test_after ~loc ~(body: _ loop_body) ~exit
     | [] ->
         body ~continue_at:test acc
     | l :: ls ->
-        loop_with_test_after ~loc ~body ~exit:test (l, ls) acc
+        loop_with_test_after env ~loc ~body ~exit:test (l, ls) acc
   in
   let step, acc = reserve_step_label level ~test:start acc in
   open_at test acc |>
-  branch ~loc level.level_until ~if_true:exit ~if_false:step |>
+  branch env ~loc level.level_until ~if_true:exit ~if_false:step |>
   emit_step ~loc level ~label:step ~next:start
 
 let loop_times { env; _ } ~loc ~(body: _ loop_body) ~exit count acc =
@@ -368,6 +502,7 @@ let loop_forever ~loc ~(body: _ loop_body) acc =
   switch_block ~terminator:(goto ~loc start) ~next:start acc |>
   body ~continue_at:start
 
+(** Returns the loop level of a VARYING or AFTER phrase. *)
 let varying_level { env; _ } (v: varying_phrase with_loc) =
   let { varying_ident; varying_from; varying_by; varying_until } = ~&v in
   let var = Expr.resolve_ident env (varying_ident &@<- v) in
@@ -395,14 +530,15 @@ let varying_level { env; _ } (v: varying_phrase with_loc) =
               Literal.create ~builder:env.builder (Integer_value Z.one &@<- v)
         in
         let targets = NEL.one { target; rounded = false } in
-        IR_arithmetic { operator = Add; operand; targets } &@<- v
+        IR_arithmetic { operator = Add; operand; targets;
+                        keep_on_size_error = false } &@<- v
   in
   { level_init = Some init;
     level_until = Expr.resolve_condition env varying_until;
     level_step = step }
 
-(** Translates a PERFORM statement with the given [mode]. [body] is given the
-    label of the statements that follow the loop. *)
+(** Translates a PERFORM statement whose loop form is [mode].  Passes [body]
+    the label of the code that follows the loop, and opens a block there. *)
 let translate_loop ({ env; _ } as ctx) ~loc ~mode
     ~(body: exit:label -> _ loop_body) acc =
   let exit, acc = reserve_label acc in
@@ -410,9 +546,9 @@ let translate_loop ({ env; _ } as ctx) ~loc ~mode
   let loop ~with_test levels =
     match with_test with
     | None | Some Cobol_ptree.Before ->
-        loop_with_test_before ~loc ~body ~exit levels
+        loop_with_test_before env ~loc ~body ~exit levels
     | Some After ->
-        loop_with_test_after ~loc ~body ~exit levels
+        loop_with_test_after env ~loc ~body ~exit levels
   in
   open_at exit @@ match mode with
   | None ->
@@ -523,17 +659,20 @@ let translate_arithmetic env ~operator ~statement stmt =
         map_nel (NEL.of_list targets)
           ~f:(translate_rounded_target env ~loc ~unsupported)
       in
-      { operator; operand; targets }
+      { operator; operand; targets; keep_on_size_error = false }
   | _ ->
       error unsupported
 
-(** Appends [unchecked] when there is no size error handler, and otherwise
-    closes the current block with the [checked] terminator. *)
-let translate_size_error_handlers visitor ~loc ~unchecked ~checked
+(** Appends [statement] to the current block.  With ON SIZE ERROR or NOT ON
+    SIZE ERROR handlers, the statement keeps its targets on a size error, and
+    the block branches to the matching handler.  Without handlers, the enabled
+    checks for [exprs] follow the statement. *)
+let translate_size_error_handlers env visitor ~loc ~statement ~exprs
     { dual_handler_pos; dual_handler_neg } acc =
   match dual_handler_pos, dual_handler_neg with
   | [], [] ->
-      append_statement unchecked acc
+      append_statement (statement ~keep_on_size_error:false) acc |>
+      append_checks ~loc (size_error_checks env ~loc exprs)
   | _ ->
       let join, acc = reserve_label acc in
       let handler_label statements acc =
@@ -549,7 +688,13 @@ let translate_size_error_handlers visitor ~loc ~unchecked ~checked
         | _ -> open_at label acc |> translate_statements visitor statements |>
                end_block ~terminator:(goto ~loc join)
       in
-      end_block ~terminator:(checked ~on_size_error ~not_on_size_error) acc |>
+      let branch =
+        IR_branch { condition =
+                      Cond_exception_raised (Size_condition Any_size_error);
+                    if_true = on_size_error; if_false = not_on_size_error }
+      in
+      append_statement (statement ~keep_on_size_error:true) acc |>
+      end_block ~terminator:(Ok (branch &@ loc)) |>
       translate_handler on_size_error dual_handler_pos |>
       translate_handler not_on_size_error dual_handler_neg |>
       open_at join
@@ -558,12 +703,11 @@ let translate_arithmetic_statement { env; _ } visitor ~operator ~statement
     stmt acc =
   let loc = ~@stmt in
   let arithmetic = translate_arithmetic env ~operator ~statement stmt in
-  translate_size_error_handlers visitor ~loc ~&stmt.basic_arith_on_size_error
-    ~unchecked:(let+ a = arithmetic in IR_arithmetic a &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
-      let+ arithmetic in
-      IR_checked_arithmetic { arithmetic; on_size_error;
-                              not_on_size_error } &@ loc
+  translate_size_error_handlers env visitor ~loc ~exprs:[]
+    ~&stmt.basic_arith_on_size_error
+    ~statement:begin fun ~keep_on_size_error ->
+      let+ a = arithmetic in
+      IR_arithmetic { a with keep_on_size_error } &@ loc
     end acc
 
 let translate_compute_statement { env; _ } visitor stmt acc =
@@ -576,14 +720,17 @@ let translate_compute_statement { env; _ } visitor stmt acc =
       map_nel (NEL.of_list ~&stmt.compute_targets)
         ~f:(translate_rounded_target env ~loc ~unsupported)
     in
-    { compute_expr; compute_targets }
+    { compute_expr; compute_targets; compute_keep_on_size_error = false }
   in
-  translate_size_error_handlers visitor ~loc ~&stmt.compute_on_size_error
-    ~unchecked:(let+ c = computation in IR_compute c &@ loc)
-    ~checked:begin fun ~on_size_error ~not_on_size_error ->
-      let+ computation in
-      IR_checked_compute { computation; on_size_error;
-                           not_on_size_error } &@ loc
+  let exprs = match computation with
+    | Ok { compute_expr; _ } -> [compute_expr]
+    | Error _ -> []
+  in
+  translate_size_error_handlers env visitor ~loc ~exprs
+    ~&stmt.compute_on_size_error
+    ~statement:begin fun ~keep_on_size_error:compute_keep_on_size_error ->
+      let+ c = computation in
+      IR_compute { c with compute_keep_on_size_error } &@ loc
     end acc
 
 let translate_stop_statement env stmt =

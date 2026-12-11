@@ -162,6 +162,38 @@ and arithmetic_binop =
 
 [@@deriving show { with_path = false }]
 
+(** {2 Exceptions}
+
+    Constructors follow the ISO EC-... names.  These names form a hierarchy:
+    for instance, the class EC-SIZE holds EC-SIZE-ZERO-DIVIDE. *)
+
+(** Exceptions that end the program, grouped by class. *)
+type cobol_exception =
+  | Bound of bound_exception                                      (* EC-BOUND *)
+  | Size of size_exception                                        (* EC-SIZE *)
+
+and bound_exception =
+  | Subscript_out_of_bounds                             (* EC-BOUND-SUBSCRIPT *)
+  | Invalid_refmod                                      (* EC-BOUND-REF-MOD *)
+
+and size_exception =
+  | Division_by_zero                                   (* EC-SIZE-ZERO-DIVIDE *)
+  | Other_size_error                                   (* other EC-SIZE-* *)
+
+(** Queries on the exceptions that the last operation raised.  Only operations
+    that can raise exceptions count. *)
+and exception_condition =
+  | Size_condition of size_condition                               (* EC-SIZE *)
+
+(** Queries on the exceptions of the EC-SIZE class. *)
+and size_condition =
+  | Any_size_error                           (* EC-SIZE, any *)
+  | Division_by_zero_raised                  (* EC-SIZE-ZERO-DIVIDE *)
+  | Division_by_zero_raised_at of            (* EC-SIZE-ZERO-DIVIDE, at a [/] *)
+      (srcloc [@opaque])
+
+[@@deriving show { with_path = false }]
+
 (** Atomic conditions: logical connectives are expressed with branches. *)
 type 'f condition =
   | Cond_compare of
@@ -181,6 +213,8 @@ type 'f condition =
         subject: 'f field_reference;
         class_test: class_test;
       }
+  | Cond_exception_raised of
+      exception_condition
 
 and relation =
   | Equal
@@ -226,16 +260,19 @@ type 'f straight_statement =
         source: 'f data_reference;
         targets: 'f data_reference NEL.t;
       }
-  | IR_arithmetic of                       (* truncates targets on size error *)
+  | IR_arithmetic of
       'f arithmetic_operation
-  | IR_compute of                          (* truncates targets on size error *)
+  | IR_compute of
       'f computation
 
+(** On a size error, the operation keeps its targets unchanged if
+    [keep_on_size_error] holds.  Otherwise, it truncates the results. *)
 and 'f arithmetic_operation =
   {
     operator: arithmetic_operator;
     operand: 'f field_reference;
     targets: 'f arithmetic_target NEL.t;
+    keep_on_size_error: bool;
   }
 
 and arithmetic_operator =
@@ -252,6 +289,7 @@ and 'f computation =
   {
     compute_expr: 'f arithmetic_expression;
     compute_targets: 'f arithmetic_target NEL.t;
+    compute_keep_on_size_error: bool;
   }
 
 [@@deriving show { with_path = false }]
@@ -311,18 +349,7 @@ and 'f terminator =
         if_positive: label;                 (* where to jump if positive *)
         if_zero: label;                     (* where to jump if zero already  *)
       }
-  | IR_checked_arithmetic of        (* leaves targets unchanged on size error *)
-      {
-        arithmetic: 'f arithmetic_operation;
-        on_size_error: label;
-        not_on_size_error: label;
-      }
-  | IR_checked_compute of           (* leaves targets unchanged on size error *)
-      {
-        computation: 'f computation;
-        on_size_error: label;
-        not_on_size_error: label;
-      }
+  | IR_fatal of cobol_exception             (* ends the run unit; uncatchable *)
   | IR_stop of
       {
         optional_status: 'f data_reference option;

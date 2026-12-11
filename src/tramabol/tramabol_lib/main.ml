@@ -36,14 +36,21 @@ let parse_n_typeck { preproc_options; parser_options; platform; _ } filename =
     Cobol_common.Diagnostics.show_diags ~platform ~exit_on_error:true
   end
 
-let run ~max_steps ~fatal_division_by_zero
-    (typeck_outputs: Cobol_typeck.Outputs.t) =
-  let options =
-    Cobol_interp.Main.{
-      default_options with
-      fatal_division_by_zero;
-      run_options = { default_options.run_options with max_steps } }
-  in
+let fatal_exceptions ~fatal_division_by_zero ~fatal_size_error
+  : Cir_types.cobol_exception -> bool = function
+  | Size Division_by_zero -> fatal_division_by_zero || fatal_size_error
+  | Size Other_size_error -> fatal_size_error
+  | e -> Cir_builder.Types.default_fatal_exceptions e
+
+let options ~max_steps ~fatal_division_by_zero ~fatal_size_error =
+  Cobol_interp.Main.{
+    default_options with
+    fatal_exceptions =
+      fatal_exceptions ~fatal_division_by_zero ~fatal_size_error;
+    run_options = { default_options.run_options with max_steps };
+  }
+
+let run ~options (typeck_outputs: Cobol_typeck.Outputs.t) =
   match Cobol_interp.Main.run_group ~options typeck_outputs.group with
   | Ok status ->
       Pretty.error "Terminated with status: %d@." status;
@@ -52,8 +59,10 @@ let run ~max_steps ~fatal_division_by_zero
       Cobol_interp.Printer.pp_errors ~platform Fmt.stderr errors;
       Cobol_common.exit ~status:1 ()
 
-let show (typeck_outputs: Cobol_typeck.Outputs.t) =
-  match Cobol_interp.Main.print_group Fmt.stdout typeck_outputs.group with
+let show ~options (typeck_outputs: Cobol_typeck.Outputs.t) =
+  match
+    Cobol_interp.Main.print_group ~options Fmt.stdout typeck_outputs.group
+  with
   | Ok () ->
       Cobol_common.exit ()
   | Error errors ->
@@ -69,7 +78,8 @@ let main ?style_renderer ?utf_8 () =
   and common, common_args = Superbol_free_lib.Common_args.get ()
   and show_only = ref false
   and max_steps = ref None
-  and fatal_division_by_zero = ref false in
+  and fatal_division_by_zero = ref false
+  and fatal_size_error = ref false in
   let args =
     common_args @ [
       [],
@@ -84,16 +94,24 @@ let main ?style_renderer ?utf_8 () =
       EZCMD.info ~docv:"N" "Abort execution after $(docv) steps";
 
       ["fatal-division-by-zero"], Arg.Set fatal_division_by_zero,
-      EZCMD.info "Abort execution on any division by zero that is not \
-                  guarded by an ON SIZE ERROR phrase";
+      EZCMD.info "Abort execution on any division by zero that is not guarded by \
+                  an ON SIZE ERROR phrase";
+
+      ["fatal-size-error"], Arg.Set fatal_size_error,
+      EZCMD.info "Abort execution on any size error, including any division by \
+                  zero, that is not guarded by an ON SIZE ERROR phrase";
     ]
   in
   EZCMD.main ~version:Version.version @@
   EZCMD.sub "tramabol" ~doc:"interpreter for COBOL programs" ~args @@
   begin fun () ->
     let parser_outputs = parse_n_typeck (common ()) !file in
-    if !show_only
-    then show parser_outputs
-    else run parser_outputs ~max_steps:!max_steps
+    let options =
+      options ~max_steps:!max_steps
         ~fatal_division_by_zero:!fatal_division_by_zero
+        ~fatal_size_error:!fatal_size_error
+    in
+    if !show_only
+    then show ~options parser_outputs
+    else run ~options parser_outputs
   end

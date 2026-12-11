@@ -201,6 +201,30 @@ let rec resolve_arithmetic_expression env (e: expr with_loc) =
       and+ right = resolve_arithmetic_expression env right in
       Arith_binop { left; operator; right; loc = ~@e }
 
+(** Locations of the [/] operators in the given expressions, in evaluation
+    order. *)
+let division_locs exprs =
+  let rec aux locs = function
+    | Arith_operand _ ->
+        locs
+    | Arith_negation e ->
+        aux locs e
+    | Arith_binop { left; operator; right; loc } ->
+        let locs = aux (aux locs left) right in
+        match operator with
+        | Divide -> loc :: locs
+        | Plus | Minus | Times | Power -> locs
+  in
+  List.rev @@ List.fold_left aux [] exprs
+
+(** Locations of the [/] operators in the given condition, in evaluation
+    order. *)
+let condition_division_locs: _ condition -> _ = function
+  | Cond_numeric_compare { left; right; _ } ->
+      division_locs [left; right]
+  | Cond_compare _ | Cond_class _ | Cond_exception_raised _ ->
+      []
+
 let compare left relation right =
   Test (Cond_compare { left; relation; right })
 

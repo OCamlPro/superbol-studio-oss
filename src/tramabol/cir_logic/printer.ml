@@ -49,6 +49,16 @@ let pp_localized_runtime_errors ?platform ppf errors =
       pp_runtime_error error
   end errors
 
+let pp_cobol_exception ppf : Cir_types.cobol_exception -> unit = function
+  | Bound Subscript_out_of_bounds ->
+      Pretty.print ppf "Bound@ error:@ subscript@ out@ of@ bounds"
+  | Bound Invalid_refmod ->
+      Pretty.print ppf "Bound@ error:@ invalid@ reference@ modification"
+  | Size Division_by_zero ->
+      Pretty.print ppf "Size@ error:@ division@ by@ zero"
+  | Size Other_size_error ->
+      Pretty.print ppf "Size@ error"
+
 (* --- *)
 
 let register_printers () =
@@ -63,6 +73,8 @@ let register_printers () =
     | Step_budget_exhausted { max_steps } ->
         Pretty.print ppf "Step@ budget@ exhausted@ (%u@ steps@ executed)"
           max_steps
+    | Cobol_exception e ->
+        pp_cobol_exception ppf e
     | _ ->
         raise Exit
   end
