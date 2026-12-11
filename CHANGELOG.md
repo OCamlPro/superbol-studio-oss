@@ -30,6 +30,7 @@
 - Workspace analyzis for every COBOL file, that now runs in parallel sub-processes, and reports diagnostics of files that are not open [#717](https://github.com/OCamlPro/superbol-studio-oss/pull/717)
 
 ### Fixed
+- Handling of program names with dashes by the debugger [#760](https://github.com/OCamlPro/superbol-studio-oss/pull/760) (fix for [issue #757](https://github.com/OCamlPro/superbol-studio-oss/issues/757))
 - Resolution of condition-names (level 88) of items with an `OCCURS` clause [#722](https://github.com/OCamlPro/superbol-studio-oss/pull/722)
 - Analysis of programs that stopped at `EXEC SQL` blocks with characters unknown to the SQL parser, ignoring everything after them [#743](https://github.com/OCamlPro/superbol-studio-oss/pull/743)
 - Navigation (definitions, references, hover) from COBOL variables in `EXEC SQL` blocks, that did not work in documents whose analysis was restored from the caches of the language server [#743](https://github.com/OCamlPro/superbol-studio-oss/pull/743)
