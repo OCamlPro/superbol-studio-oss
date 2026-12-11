@@ -419,6 +419,8 @@ The first **--** ends the options of this command; files follow the second one, 
 
 The output of each process is shown as a whole when it ends, so outputs follow the order in which batches end rather than that of the given files.  Outputs are colored as those of this command, and laid out with the same margins.
 
+Some sub-commands combine the results of every batch: they are then run a last time, without files, once every batch has ended.
+
 With a single job, or in builds of this program into JavaScript, SUB-COMMAND is run on every file at once, within the same process.
 
 
