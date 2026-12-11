@@ -12,6 +12,7 @@
 (**************************************************************************)
 
 open Ez_file.V1
+open EzFile.OP
 
 let supported =
   match Sys.backend_type with
@@ -19,6 +20,52 @@ let supported =
   | Other _ -> false                                    (* js_of_ocaml *)
 
 let no_banner_var = "SUPERBOL_NO_BANNER"
+
+(* Where a batch stores its result, when the sub-command is reducible *)
+let result_var = "SUPERBOL_PARALLEL_RESULT"
+
+(* Names of reducible sub-commands *)
+let reducible_subcommands = ref []
+
+type 'a reducible = unit
+
+let reducible sub_name =
+  reducible_subcommands := sub_name :: !reducible_subcommands
+
+let reducible_names () =
+  !reducible_subcommands
+
+type 'a role =
+  | Standalone
+  | Batch of ('a -> unit)
+  | Reduce of 'a list
+
+(* Result files of batches, in order, while reducing *)
+let reduced_results = ref None
+
+let put_batch_result file v =
+  EzFile.write_file file @@
+  Superbol_cache.Caching.encode (Marshal.to_string v [])
+
+let batch_results files =
+  (* Batches that failed have no result; their failure is already
+     recorded. *)
+  List.filter_map begin fun file ->
+    if not (Sys.file_exists file) then None
+    else match Superbol_cache.Caching.read_item (EzFile.read_file file) with
+      | Ok v -> Some v
+      | Error _ ->
+          Cobol_common.record_failure ();
+          Pretty.error "@[<hov>Unable@ to@ read@ the@ result@ of@ a@ \
+                        batch@]@.";
+          None
+  end files
+
+let role (() : 'a reducible) : 'a role =
+  match !reduced_results, Sys.getenv_opt result_var with
+  | Some files, _ -> Reduce (batch_results files)
+  | None, Some file when file <> "" -> Batch (put_batch_result file)
+  | None, _ -> Standalone
 
 let max_batch_size = 25
 
@@ -48,9 +95,13 @@ let pp_batch ppf batch =
 let remove_file f =
   try Sys.remove f with Sys_error _ -> ()
 
-let start ~env ~argv batch =
-  let out = Filename.temp_file "superbol-batch" ".out"
-  and err = Filename.temp_file "superbol-batch" ".err" in
+let start ~env ~argv (batch, result_file) =
+  let env = match result_file with
+    | None -> env
+    | Some f -> Array.append env [| result_var ^ "=" ^ f |]
+  in
+  let out = Slashifier.temp_file "superbol-batch" ".out"
+  and err = Slashifier.temp_file "superbol-batch" ".err" in
   let open_out f = Unix.openfile f [O_WRONLY; O_TRUNC; O_CLOEXEC] 0o600 in
   let fd_out = open_out out and fd_err = open_out err in
   let argv = Array.of_list (argv @ batch) in
@@ -111,8 +162,8 @@ let run_batches ~jobs ~progress ~argv batches =
                Globals.colors_var, Pretty.colors_spec ();
                Globals.margins_var, Pretty.margins_spec ()] in
     let is_set binding =
-      List.exists (fun (var, _) -> String.starts_with ~prefix:(var ^ "=") binding)
-        set
+      List.exists (fun var -> String.starts_with ~prefix:(var ^ "=") binding)
+        (result_var :: List.map fst set)
     in
     Array.of_list @@
     List.map (fun (var, value) -> var ^ "=" ^ value) set @
@@ -120,7 +171,8 @@ let run_batches ~jobs ~progress ~argv batches =
     Array.to_list (Unix.environment ()) in
   let pending = Queue.of_seq (List.to_seq batches) in
   let running = ref [] in
-  let num_files = List.fold_left (fun n b -> n + List.length b) 0 batches
+  let num_files =
+    List.fold_left (fun n (b, _) -> n + List.length b) 0 batches
   and num_processed = ref 0 in
   let report_progress () =
     match List.length !running with
@@ -188,7 +240,7 @@ let args () =
        there are jobs, up to %d)" max_batch_size;
   ]
 
-let run ~jobs ?batch_size ~progress ~command ~args ~sequential files =
+let run ~jobs ?batch_size ?reduce ~progress ~command ~args ~sequential files =
   let jobs = max 1 jobs and num_files = List.length files in
   let batch_size = match batch_size with
     | Some n -> max 1 n
@@ -200,7 +252,26 @@ let run ~jobs ?batch_size ~progress ~command ~args ~sequential files =
   if jobs < 2 || num_files <= batch_size || not supported then
     sequential files
   else
-    run_batches ~jobs ~progress (batches batch_size files)
-      ~argv:(Sys.executable_name ::
-             List.init !Globals.verbosity (fun _ -> "-v") @
-             command @ args @ ["--"])
+    let argv =
+      Sys.executable_name ::
+      List.init !Globals.verbosity (fun _ -> "-v") @
+      command @ args @ ["--"]
+    and batches = batches batch_size files in
+    match reduce with
+    | None ->
+        run_batches ~jobs ~progress ~argv
+          (List.map (fun b -> b, None) batches)
+    | Some reduce ->
+        Cobol_common.Platform.FS.with_temp_dir
+          ~platform:Superbol_platform.record
+          ~default_pattern_prefix:"superbol-parallel"
+        begin fun ~temp_dir ->
+          let batches =
+            List.mapi begin fun i b ->
+              b, Some (temp_dir // Printf.sprintf "batch-%d" i)
+            end batches
+          in
+          run_batches ~jobs ~progress ~argv batches;
+          reduced_results := Some (List.filter_map snd batches);
+          reduce ()
+        end

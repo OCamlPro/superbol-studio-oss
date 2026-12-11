@@ -202,30 +202,45 @@ module FS = struct
     else List.find_map (fun dir -> try_read (concat dir filename))
         search_path
 
+  (* Removals of the temporary directories that still exist, by path *)
+  let pending_removals: (string, unit -> unit) Hashtbl.t = Hashtbl.create 1
+
+  (* A single hook runs pending removals at exit, however many directories
+     are created. *)
+  let remove_pending_at_exit = lazy begin
+    at_exit begin fun () ->
+      List.iter (fun remove -> remove ()) @@
+      List.of_seq (Hashtbl.to_seq_values pending_removals)
+    end
+  end
+
   (** [with_temp_dir ~platform ?given_temp_dir f] creates a temporary directory
       [temp_dir] and executes [f ~temp_dir] if [given_temp_dir] is [None], or
       executes [f ~temp_dir:dir] if [given_temp_dir] is [Some dir].  [temp_dir] is
-      removed upon termination of [f] in the former case; otherwise, the directory
-      is left in place.
+      removed upon termination of [f] in the former case, even when [f] calls
+      [exit], and errors upon removal are ignored; otherwise, the directory is
+      left in place.
 
       [default_pattern_prefix] is used to forge a name for the directory created,
       if any. *)
   let with_temp_dir ~platform ~default_pattern_prefix ?given_temp_dir f =
-    let temp_dir =
-      match given_temp_dir with
-      | None ->
-          platform.mk_temp_dir default_pattern_prefix
-      | Some dirname ->
-          dirname
-    in
-    let finalize () =
-      if given_temp_dir = None then
-        platform.remove_dir ~all:true temp_dir
-    in
-    match f ~temp_dir with
-    | res ->
-        finalize (); res
-    | exception e ->
-        finalize (); raise e
+    match given_temp_dir with
+    | Some temp_dir ->
+        f ~temp_dir
+    | None ->
+        let temp_dir = platform.mk_temp_dir default_pattern_prefix in
+        let remove () =
+          if Hashtbl.mem pending_removals temp_dir then begin
+            Hashtbl.remove pending_removals temp_dir;
+            try platform.remove_dir ~all:true temp_dir with Sys_error _ -> ()
+          end
+        in
+        Lazy.force remove_pending_at_exit;
+        Hashtbl.replace pending_removals temp_dir remove;
+        match f ~temp_dir with
+        | res ->
+            remove (); res
+        | exception e ->
+            remove (); raise e
 
 end
