@@ -310,6 +310,11 @@ let ebcdic_symbolic_characters: bool value =
     "EBCDIC symbolic characters in literals (\" \"135,151,151\"bar\"195, \
      194\"Z\" for \" foobarBAZ\")"
 
+(* Not an option of GnuCOBOL. *)
+let space_is_zero: bool value =
+  Value.bool ~name:"space-is-zero"
+    "read@ spaces@ as@ zeros@ in@ numeric@ DISPLAY@ items"
+
 (* support options *)
 (*NOTE: GnuCOBOL option name is "partial-replace-when-literal-src"*)
 let safe_partial_replacing_when_src_literal: [`Safe | `Unsafe] feature =
