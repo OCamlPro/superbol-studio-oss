@@ -78,6 +78,12 @@ module Make
     with LookupError -> default
   let parse_int_value = parse_value find_int
   let parse_bool_value = parse_value find_bool
+  (* Does not warn when the option is absent. *)
+  let parse_optional_bool_value v default =
+    match StringMap.find_opt v.name options with
+    | Some Bool b -> b
+    | Some o -> warn "boolean" v.name o; default
+    | None -> default
   let parse_string_value v default =
     try v.parse (find_any v.name)
     with LookupError -> default
@@ -174,6 +180,8 @@ module Make
       ebcdic_symbolic_characters =
         parse_bool_value ebcdic_symbolic_characters
           default.ebcdic_symbolic_characters;
+      space_is_zero =
+        parse_optional_bool_value space_is_zero default.space_is_zero;
 
       (* support values *)
       comment_paragraphs =

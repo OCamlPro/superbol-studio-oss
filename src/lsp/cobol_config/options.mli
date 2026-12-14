@@ -109,6 +109,8 @@ val areacheck: bool value
 
 val ebcdic_symbolic_characters: bool value
 
+val space_is_zero: bool value
+
 (* support options *)
 val safe_partial_replacing_when_src_literal: [`Safe | `Unsafe] feature
 

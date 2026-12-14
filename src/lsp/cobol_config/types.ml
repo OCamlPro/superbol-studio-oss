@@ -181,6 +181,7 @@ type t =
     xml_parse_xmlss: bool;
     areacheck: bool;
     ebcdic_symbolic_characters: bool;
+    space_is_zero: bool;
 
     (* support options *)
     control_division: unit feature_support;

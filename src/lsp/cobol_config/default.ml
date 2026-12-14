@@ -116,6 +116,7 @@ let default : Types.t =
     xml_parse_xmlss = true;
     areacheck = false;
     ebcdic_symbolic_characters = false;
+    space_is_zero = false;
 
     (* support options *)
     comment_paragraphs = bind comment_paragraphs @@ Obsolete ();

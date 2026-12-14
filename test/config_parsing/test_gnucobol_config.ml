@@ -105,6 +105,18 @@ let%test "boolean values" = true
   && default_conf.xml_parse_xmlss = parsed_conf.xml_parse_xmlss
   && default_conf.areacheck = parsed_conf.areacheck
 
+let%test "space-is-zero" =
+  let file = Filename.temp_file "space-is-zero" ".conf" in
+  Out_channel.with_open_text file begin fun oc ->
+    output_string oc "include \"default.conf\"\nspace-is-zero: yes\n"
+  end;
+  let conf =
+    Cobol_common.Diagnostics.show_n_forget @@
+    Cobol_config.from_file ~platform ~search_path:(confdir :: search_path) file
+  in
+  Sys.remove file;
+  conf.space_is_zero && not parsed_conf.space_is_zero
+
 let%test "support options" = true
   && default_conf.control_division.level = parsed_conf.control_division.level
   && default_conf.memory_size_clause.level = parsed_conf.memory_size_clause.level
