@@ -26,7 +26,7 @@ let cache_for ~cache_storage_location:storage_location ~rootdir
 
 let run_lsp ~enable_caching ~force_syntax_diagnostics ~storage
     ?cache_max_age ?cache_max_size
-    ?(extensions = Cobol_lsp.default_extensions) () =
+    ?(extensions = Cobol_lsp.default_extensions) ?lm_tools_extensions () =
   Cobol_preproc.Src_overlay.debug_oc := !Cobol_lsp.INTERNAL.Debug.debug_oc;
   let project_layout =
     Superbol_project.Layout.create ?shared_storage_directory:storage ()
@@ -48,6 +48,8 @@ let run_lsp ~enable_caching ~force_syntax_diagnostics ~storage
       force_syntax_diagnostics;
     }
   in
+  let extensions =
+    Cobol_lm_tools.extend extensions ?extensions:lm_tools_extensions in
   match Cobol_lsp.run ~platform ~config:lsp_config ~extensions with
   | Ok () -> ()
   | Error exit_msg -> Pretty.error "%s@." exit_msg; exit 1
@@ -65,7 +67,7 @@ let js_specific_args =
   | Native | Bytecode | Other _ ->
       []
 
-let make_cmd ?extensions () =
+let make_cmd ?extensions ?lm_tools_extensions () =
   let caching, caching_args =
     Arg_utils.switch `enable_disable ~name:"caching" ~default:true
   and syntax_diagnostics, syntax_diagnostics_args =
@@ -82,7 +84,7 @@ let make_cmd ?extensions () =
          ~force_syntax_diagnostics:!syntax_diagnostics
          ?cache_max_age:!cache_max_age
          ?cache_max_size:!cache_max_size
-         ~storage:!storage ?extensions ())
+         ~storage:!storage ?extensions ?lm_tools_extensions ())
     ~doc:"run LSP server"
     ~args: (caching_args @ syntax_diagnostics_args @ js_specific_args @ [
         ["storage-directory"], Arg.String (fun s -> storage := Some s),

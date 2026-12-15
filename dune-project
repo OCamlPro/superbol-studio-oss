@@ -269,6 +269,7 @@
    (cobol_typeck (= :version))
    (cobol_parser (= :version))
    (cobol_lsp (= :version))
+   (cobol_lm_tools (= :version))
    (cobol_indent (= :version))
    (cobol_dialect (= :version))
    (cobol_common (= :version))
@@ -449,6 +450,30 @@
    (cobol_config (= :version))
    (cobol_common (= :version))
    (cobol_cfg (= :version))
+   odoc
+   (dune (and ( >= 3.17.0 )( < 3.19.0 )))
+  )
+ )
+
+(package
+ (name cobol_lm_tools)
+ (synopsis "Tools for language models (e.g. AI agents), built on the SuperBOL LSP server")
+ (description "Tools that give language models (e.g. AI agents) what the SuperBOL LSP\nserver knows of COBOL programs, as text meant for them: outlines, symbol\nsearch, problems, and project settings.  Language servers run them on\n`superbol/callTool` requests, and MCP servers can call them directly.\n")
+ 
+  (sites
+    
+  )
+
+ (depends
+   (ocaml (>= 4.14.1))
+   (superbol_project (= :version))
+   (superbol_cache (= :version))
+   (pretty (= :version))
+   (lsp (and ( >= 1.18 )( < 1.19 )))
+   (jsonrpc ( >= 1.15 ))
+   (cobol_typeck (= :version))
+   (cobol_lsp (= :version))
+   (cobol_common (= :version))
    odoc
    (dune (and ( >= 3.17.0 )( < 3.19.0 )))
   )
@@ -1118,7 +1143,7 @@
 (package
  (name cir_logic)
  (synopsis "SuperBOL Studio OSS Project")
- (description "Intermediate representation for COBOL programs (semantics)")
+ (description "Intermediate representation for COBOL programs (small-step semantics)")
  
   (sites
     

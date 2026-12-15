@@ -63,6 +63,7 @@ depends: [
   "cobol_typeck-windows" {= version}
   "cobol_parser-windows" {= version}
   "cobol_lsp-windows" {= version}
+  "cobol_lm_tools-windows" {= version}
   "cobol_indent-windows" {= version}
   "cobol_dialect-windows" {= version}
   "cobol_common-windows" {= version}

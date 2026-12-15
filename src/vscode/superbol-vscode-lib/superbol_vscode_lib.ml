@@ -23,7 +23,8 @@ end
 
 let current_instance = ref None
 
-let activate ~lsp_server_prefix (extension: Vscode.ExtensionContext.t) =
+let activate ?additional_lm_tools ~lsp_server_prefix
+    (extension: Vscode.ExtensionContext.t) =
   let instance = Superbol_instance.make ~lsp_server_prefix ~context:extension in
   current_instance := Some instance;
 
@@ -37,6 +38,7 @@ let activate ~lsp_server_prefix (extension: Vscode.ExtensionContext.t) =
   Superbol_cache_status.start instance
     ~click_command:Superbol_cache_view.show_command;
   Superbol_cache_view.start instance;
+  Superbol_lm_tools.register instance ?additional_tools:additional_lm_tools;
   Superbol_instance.on_language_server_start instance
     (Superbol_workspace.publish_cached_diagnostics_on_start instance);
   let* () = Superbol_instance.start_language_server instance in
@@ -53,3 +55,4 @@ module Printer = Superbol_printer
 module Instance = Superbol_instance
 module Config = Superbol_config
 module Extension = Superbol_extension
+module Lm_tools = Superbol_lm_tools

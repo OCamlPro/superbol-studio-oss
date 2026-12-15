@@ -28,3 +28,9 @@ val commands: command list_or_one
 val menus: (string * menu list_or_one) list_or_one
 val contributes: contributes
 val manifest: vscode
+
+(** Declaration of a tool for language models, in the manifest. *)
+val languageModelTool: Cobol_lm_tools.Types.tool -> languageModelTool
+
+(** Declarations of the built-in tools for language models. *)
+val languageModelTools: languageModelTool list

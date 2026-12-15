@@ -15,7 +15,7 @@
 open Vscode_json
 open Manifest
 
-let vscode_engine = "1.64.0"
+let vscode_engine = "1.101.0"
 
 let marketplace =
   Manifest.marketplace
@@ -813,8 +813,37 @@ let views =
        ~when_:"workbenchState != empty"];
   ]
 
+(* Tools for language models, defined in the LSP server, and registered by the
+   extension under the same names. *)
+
+let rec ezjsonm_of_yojson : Yojson.Safe.t -> Manifest.any = function
+  | `Assoc fields -> `O (List.map (fun (k, v) -> k, ezjsonm_of_yojson v) fields)
+  | `List l | `Tuple l -> `A (List.map ezjsonm_of_yojson l)
+  | `String s -> `String s
+  | `Int i -> `Float (float_of_int i)
+  | `Intlit s -> `String s
+  | `Float f -> `Float f
+  | `Bool b -> `Bool b
+  | `Null | `Variant _ -> `Null
+
+let languageModelTool (tool: Cobol_lm_tools.Types.tool) =
+  Manifest.languageModelTool ()
+    ~name:tool.name
+    ~displayName:tool.display_name
+    ~toolReferenceName:tool.reference_name
+    ~userDescription:tool.user_description
+    ~modelDescription:tool.model_description
+    ~inputSchema:(ezjsonm_of_yojson tool.input_schema)
+    ~canBeReferencedInPrompt:true
+    ~icon:{ icon_light = tool.icon; icon_dark = tool.icon }
+    ~tags:["cobol"; "superbol"]
+
+let languageModelTools =
+  List.map languageModelTool (Cobol_lm_tools.definitions ())
+
 let contributes =
   Manifest.contributes ()
+    ~languageModelTools
     ~languages
     ~grammars
     ~debuggers

@@ -1,0 +1,41 @@
+
+# name of package
+name = "cobol_lm_tools"
+skeleton = "library"
+
+# synopsis if different from project synopsis
+synopsis = "Tools for language models (e.g. AI agents), built on the SuperBOL LSP server"
+
+# description if different from project description
+description = """
+Tools that give language models (e.g. AI agents) what the SuperBOL LSP
+server knows of COBOL programs, as text meant for them: outlines, symbol
+search, problems, and project settings.  Language servers run them on
+`superbol/callTool` requests, and MCP servers can call them directly.
+"""
+
+# kind is either "library", "program" or "virtual"
+kind = "library"
+
+# name of a file to generate with the current version
+gen-version = "version.ml"
+
+# files to skip while updating at package level
+skip = ["index.mld", "main.ml"]
+
+# package library dependencies
+[dependencies]
+cobol_common = "version"
+cobol_lsp = "version"
+cobol_typeck = "version"
+jsonrpc = ">=1.15"
+lsp = ">=1.18 <1.19"
+pretty = "version"
+superbol_cache = "version"
+superbol_project = "version"
+
+# package tools dependencies
+[tools]
+
+# package fields (depends on package skeleton)
+[fields]
