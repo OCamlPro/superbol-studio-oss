@@ -4,4 +4,9 @@
   <span>(<span><span class="optlabel">?setup</span>:<a href="../Project_commands/index.html#type-setup">Project_commands.setup</a> <span class="arrow">&#45;&gt;</span></span>
   <span>unit <span class="arrow">&#45;&gt;</span></span>
   <a href="../Project_commands/index.html#type-setup">Project_commands.setup</a>)</span>
-  * <span class="xref-unresolved">Ezcmd</span>.V2.EZCMD.TYPES.arg_list</span></code></div><div class="spec-doc"><p><code>get ()</code> is the arguments, along with a function that applies them to a setup (<a href="../Project_commands/index.html#val-default_setup"><code>Project_commands.default_setup</code></a> by default).</p></div></div></div></body></html>
+  * <span class="xref-unresolved">Ezcmd</span>.V2.EZCMD.TYPES.arg_list</span></code></div><div class="spec-doc"><p><code>get ()</code> is the arguments, along with a function that applies them to a setup (<a href="../Project_commands/index.html#val-default_setup"><code>Project_commands.default_setup</code></a> by default).</p></div></div><div class="odoc-spec"><div class="spec value anchored" id="val-client_settings"><a href="#val-client_settings" class="anchor"></a><code><span><span class="keyword">val</span> client_settings : 
+  <span><span class="label">doc</span>:string <span class="arrow">&#45;&gt;</span></span>
+  <span>unit <span class="arrow">&#45;&gt;</span></span>
+  <span>(<span>unit <span class="arrow">&#45;&gt;</span></span>
+  <span><span><span>(string * <span class="xref-unresolved">Yojson</span>.Safe.t)</span> list</span> option</span>)</span>
+  * <span class="xref-unresolved">Ezcmd</span>.V2.EZCMD.TYPES.arg_list</span></code></div><div class="spec-doc"><p><code>client_settings ~doc ()</code> is the <code>--client-settings</code> argument, for settings of the <code>superbol.cobol</code> section of an LSP client given as a JSON object (described with <code>doc</code>), along with a function that gives its value once arguments are parsed.</p></div></div></div></body></html>
