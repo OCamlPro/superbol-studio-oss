@@ -839,7 +839,7 @@ let languageModelTool (tool: Cobol_lm_tools.Types.tool) =
     ~tags:["cobol"; "superbol"]
 
 let languageModelTools =
-  List.map languageModelTool (Cobol_lm_tools.definitions ())
+  List.map languageModelTool (Cobol_lm_tools.definitions ~with_editor:true ())
 
 let contributes =
   Manifest.contributes ()

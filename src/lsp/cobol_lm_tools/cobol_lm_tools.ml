@@ -34,19 +34,22 @@ let builtin_tools = [
 let tools { additional_tools } =
   builtin_tools @ additional_tools
 
-let definitions ?(extensions = default_extensions) () =
-  List.map (fun { definition; _ } -> definition) (tools extensions)
-
-let find_tool extensions name =
-  List.find_opt (fun { definition; _ } -> definition.name = name)
+let definitions ?(extensions = default_extensions) ~with_editor () =
+  List.map (fun { definition; _ } -> definition ~with_editor)
     (tools extensions)
 
-let call ?(extensions = default_extensions) registry ~name ~arguments =
+(* Names of tools do not depend on [with_editor]. *)
+let find_tool extensions name =
+  List.find_opt begin fun { definition; _ } ->
+    (definition ~with_editor:true).name = name
+  end (tools extensions)
+
+let run extensions env ~name ~arguments =
   match find_tool extensions name with
   | None ->
       { text = Fmt.str "Unknown tool: %s" name; is_error = true }
   | Some { run; _ } ->
-      match run registry arguments with
+      match run env arguments with
       | text ->
           { text; is_error = false }
       | exception Tool_error text ->
@@ -56,6 +59,17 @@ let call ?(extensions = default_extensions) registry ~name ~arguments =
       | exception e ->
           Cobol_lsp.IO.log_error "Tool %s failed: %a" name Fmt.exn e;
           { text = Fmt.str "Internal error of tool %s." name; is_error = true }
+
+let call ?(extensions = default_extensions) ?(open_files = false)
+    registry ~name ~arguments =
+  let env = { registry; open_files; opened = [] } in
+  let result = run extensions env ~name ~arguments in
+  let registry =
+    List.fold_left begin fun registry uri ->
+      Cobol_lsp.Server.did_close { textDocument = { uri } } registry
+    end env.registry env.opened
+  in
+  result, registry
 
 (* --- Requests of language servers --- *)
 
@@ -67,8 +81,9 @@ let handle_call_tool extensions registry params =
                           member "arguments" params) with
   | name, (`Assoc _ | `Null as arguments) ->
       let arguments = match arguments with `Assoc a -> a | _ -> [] in
-      let { text; is_error } = call ~extensions registry ~name ~arguments in
-      `Assoc ["text", `String text; "isError", `Bool is_error]
+      let { text; is_error }, registry =
+        call ~extensions registry ~name ~arguments in
+      `Assoc ["text", `String text; "isError", `Bool is_error], registry
   | _ | exception Yojson.Safe.Util.Type_error _ ->
       Cobol_lsp.Error.invalid_params "param = %s (object with \"name\" and \
                                       \"arguments\" keys expected)"
@@ -79,7 +94,7 @@ let request_handler ?(extensions = default_extensions) () =
     : (r * Cobol_lsp.Server.t, r Cobol_lsp.Server.error) Stdlib.result =
     match request with
     | UnknownRequest { meth = "superbol/callTool"; params = Some params } ->
-        Ok (handle_call_tool extensions registry params, registry)
+        Ok (handle_call_tool extensions registry params)
     | UnknownRequest { meth; _ } ->
         Error (Cobol_lsp.Server.UnknownRequest meth)
     | request ->

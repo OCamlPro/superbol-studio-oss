@@ -18,7 +18,7 @@ open Lm_tools_types
 
 module LSP = Cobol_lsp
 
-let project_settings registry args =
+let project_settings { registry; _ } args =
   let uri, config =
     match Tool.file_uri registry args,
           LSP.Project.SET.elements registry.LSP.Server.projects with
@@ -44,7 +44,7 @@ let project_settings registry args =
   Fmt.flush ppf ();
   Buffer.contents buf
 
-let definition =
+let definition ~with_editor =
   {
     name = "superbol_cobol_project_settings";
     display_name = "COBOL Project Settings";
@@ -61,8 +61,11 @@ let definition =
                          that it follows the expected format and dialect, or \
                          to find where the copybooks of a program are.";
     input_schema = Tool.schema [
-        Tool.file_path_property ~default:"the file shown in the active editor, \
-                                          or else the first workspace folder";
+        Tool.file_path_property () ~default:
+          (if with_editor
+           then "the file shown in the active editor, or else the first \
+                 workspace folder"
+           else "the first project of the workspace");
       ];
   }
 

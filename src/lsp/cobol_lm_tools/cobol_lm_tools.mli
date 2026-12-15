@@ -32,17 +32,27 @@ val default_extensions: extensions
 
 (** {2 Tools} *)
 
-(** Every tool, built-in or from [extensions]. *)
-val definitions: ?extensions: extensions -> unit -> tool list
+(** Every tool, built-in or from [extensions].  Unless [with_editor] holds,
+    descriptions do not mention an editor, and tools that work on a file
+    require its path. *)
+val definitions
+  : ?extensions: extensions
+  -> with_editor: bool
+  -> unit
+  -> tool list
 
-(** [call ?extensions registry ~name ~arguments] runs the tool [name] with
-    [arguments].  Tools that work on a file need it to be open. *)
+(** [call ?extensions ?open_files registry ~name ~arguments] runs the tool
+    [name] with [arguments], and gives the resulting server, which may have
+    loaded projects.  Tools that work on a file need it to be open, unless
+    [open_files] holds (default [false]): they then open it from disk, and
+    close it once done. *)
 val call
   : ?extensions: extensions
+  -> ?open_files: bool
   -> Cobol_lsp.Server.t
   -> name: string
   -> arguments: (string * Yojson.Safe.t) list
-  -> result
+  -> result * Cobol_lsp.Server.t
 
 (** {2 Requests of language servers} *)
 

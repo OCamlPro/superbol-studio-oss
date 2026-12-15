@@ -12,8 +12,8 @@
 (**************************************************************************)
 
 
-(** Types of tools for language models: their definitions, their inputs and
-    outputs, and their implementations. *)
+(** Types of tools for language models: their definitions, the environment
+    they run in, their inputs and outputs, and their implementations. *)
 
 (** Definition of a tool, as clients expose it. *)
 type tool =
@@ -34,6 +34,15 @@ type result =
     is_error: bool;        (** whether [text] explains why there is no result *)
   }
 
+(** What tools work with.  [opened] are the documents the tool opened, to be
+    closed once it is done. *)
+type env =
+  {
+    mutable registry: Cobol_lsp.Server.t;
+    open_files: bool;
+    mutable opened: Lsp.Uri.t list;
+  }
+
 (** Arguments of a tool, as described by its input schema. *)
 type arguments = (string * Yojson.Safe.t) list
 
@@ -41,14 +50,15 @@ type arguments = (string * Yojson.Safe.t) list
     the tool cannot give a result. *)
 exception Tool_error of string
 
-(** Implementation of a tool: its definition, and [run registry arguments]
-    that gives its output, as text for language models.  [run] raises
-    {!Tool_error} with a message for the language model when its arguments are
-    invalid, or when it cannot give a result. *)
+(** Implementation of a tool.  [definition ~with_editor] gives its definition,
+    whose descriptions do not refer to an editor unless [with_editor] holds.
+    [run env arguments] gives its output, as text for language models; it
+    raises {!Tool_error} with a message for the language model when its
+    arguments are invalid, or when it cannot give a result. *)
 type implementation =
   {
-    definition: tool;
-    run: Cobol_lsp.Server.t -> arguments -> string;
+    definition: with_editor: bool -> tool;
+    run: env -> arguments -> string;
   }
 
 (** Tools that extension libraries give. *)

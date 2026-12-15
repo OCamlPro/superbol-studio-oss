@@ -65,17 +65,9 @@ let required_file_uri registry args =
 (** Path of [uri], relative to the root directory of its project if it is in
     one. *)
 let display_path registry uri =
-  let path = LSP.Utils.path_of_uri uri in
   match LSP.Project.SET.for_ ~uri registry.projects with
-  | project ->
-      let rootdir = LSP.Project.(string_of_rootdir @@ rootdir project) in
-      let prefix = Filename.concat rootdir "" in
-      if String.starts_with ~prefix path
-      then String.sub path (String.length prefix)
-          (String.length path - String.length prefix)
-      else path
-  | exception Not_found ->
-      path
+  | project -> LSP.Project.relative_path_for ~uri project
+  | exception Not_found -> LSP.Utils.path_of_uri uri
 
 (** 1-based line range, from 0-based line numbers. *)
 let pp_lines ppf (first, last) =
@@ -95,22 +87,41 @@ let plural n word = if n = 1 then word else word ^ "s"
 
 (** The open document at [uri], analyzed.  Documents are looked up by their
     canonical paths, as the client may spell their URIs differently. *)
-let checked_doc registry uri =
+let find_doc registry uri =
   let path =
     Superbol_cache.Witness.canonical_path @@ LSP.Utils.path_of_uri uri in
-  let doc =
-    URIMap.fold begin fun doc_uri doc found ->
-      match found with
-      | Some _ -> found
-      | None ->
-          if Superbol_cache.Witness.canonical_path
-              (LSP.Utils.path_of_uri doc_uri) = path
-          then Some doc else None
-    end registry.docs None
-  in
-  match doc with
+  URIMap.fold begin fun doc_uri doc found ->
+    match found with
+    | Some _ -> found
+    | None ->
+        if Superbol_cache.Witness.canonical_path
+            (LSP.Utils.path_of_uri doc_uri) = path
+        then Some doc else None
+  end registry.docs None
+
+(** [open_doc env uri] opens the document at [uri] from disk, if [env] allows
+    it. *)
+let open_doc env uri =
+  let path = LSP.Utils.path_of_uri uri in
+  if not env.open_files then
+    fail "%s is not open in the editor." (display_path env.registry uri)
+  else if not (Sys.file_exists path) || Sys.is_directory path then
+    fail "There is no file %s." path
+  else begin
+    env.registry <- LSP.Server.open_from_disk ~uri env.registry;
+    env.opened <- uri :: env.opened;
+    find_doc env.registry uri
+  end
+
+let checked_doc env uri =
+  let registry = env.registry in
+  match
+    match find_doc registry uri with
+    | None -> open_doc env uri
+    | found -> found
+  with
   | None ->
-      fail "%s is not open in the editor." (display_path registry uri)
+      fail "Unable to analyze %s." (display_path registry uri)
   | Some doc ->
       match LSP.Document.checked doc with
       | checked -> doc, checked
@@ -132,6 +143,18 @@ let schema ?(required = []) properties : Yojson.Safe.t =
     | [] -> []
     | r -> ["required", `List (List.map (fun s -> `String s) r)])
 
-let file_path_property ~default =
+let file_path_property ?default () =
   file_path_arg, "string",
-  "Absolute path of the COBOL source file. Defaults to " ^ default ^ "."
+  match default with
+  | None -> "Absolute path of the COBOL source file."
+  | Some default ->
+      Fmt.str "Absolute path of the COBOL source file. Defaults to %s."
+        default
+
+(* Tools on a single file default to the one of the active editor, if any. *)
+let single_file_schema ~with_editor properties =
+  if with_editor
+  then schema (file_path_property () ~default:"the file shown in the \
+                                               active editor"
+               :: properties)
+  else schema ~required:[file_path_arg] (file_path_property () :: properties)
