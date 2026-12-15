@@ -1,0 +1,218 @@
+
+
+<!DOCTYPE html>
+<html class="writer-html5" lang="en" data-content_root="./">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tools for AI Agents &mdash; superbol-studio-oss master
+ (6509a1c
+) (2026/12/15 20:40) documentation</title>
+      <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=beddf052" />
+      <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=98b44b8a" />
+      <link rel="stylesheet" type="text/css" href="_static/css/fixes.css" />
+
+  
+      <script src="_static/jquery.js?v=958b65b0"></script>
+      <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
+      <script src="_static/documentation_options.js?v=95c948cd"></script>
+      <script src="_static/doctools.js?v=9bcbadda"></script>
+      <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="_static/js/theme.js"></script>
+    <link rel="author" title="About these documents" href="about.html" />
+    <link rel="index" title="Index" href="genindex.html" />
+    <link rel="search" title="Search" href="search.html" />
+    <link rel="next" title="Copyright and License" href="license.html" />
+    <link rel="prev" title="SuperBOL plugin for Vim/Neovim" href="vim.html" /> 
+</head>
+
+<body class="wy-body-for-nav"> 
+  <div class="wy-grid-for-nav">
+    <nav data-toggle="wy-nav-shift" class="wy-nav-side">
+      <div class="wy-side-scroll">
+        <div class="wy-side-nav-search" >
+
+          
+          
+          <a href="index.html">
+            
+          </a>
+<div role="search">
+  <form id="rtd-search-form" class="wy-form" action="search.html" method="get">
+    <input type="text" name="q" placeholder="Search docs" aria-label="Search docs" />
+    <input type="hidden" name="check_keywords" value="yes" />
+    <input type="hidden" name="area" value="default" />
+  </form>
+</div>
+        </div><div class="wy-menu wy-menu-vertical" data-spy="affix" role="navigation" aria-label="Navigation menu">
+              <p class="caption" role="heading"><span class="caption-text">Home</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="about.html">About SuperBOL</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Installing and building VSIX</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="installing-superbol-vsix.html">Installing the VSCode extension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="building-vsix.html">Building the VSIX from Sources</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">VSCode extension</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="lsp.html">SuperBOL LSP Server</a></li>
+<li class="toctree-l1"><a class="reference internal" href="vscode-extension.html">SuperBOL VSCode Extension</a></li>
+<li class="toctree-l1"><a class="reference internal" href="debug.html">SuperBOL VSCode Debug</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Building the LSP binary</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="building-lsp.html">Building the LSP binary</a></li>
+<li class="toctree-l1"><a class="reference internal" href="commands.html">Sub-commands and Arguments</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Extension for other editors</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="emacs.html">SuperBOL mode for GNU/Emacs</a></li>
+<li class="toctree-l1"><a class="reference internal" href="vim.html">SuperBOL plugin for Vim/Neovim</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">AI agents</span></p>
+<ul class="current">
+<li class="toctree-l1 current"><a class="current reference internal" href="#">Tools for AI Agents</a><ul>
+<li class="toctree-l2"><a class="reference internal" href="#in-visual-studio-code">In Visual Studio Code</a></li>
+<li class="toctree-l2"><a class="reference internal" href="#other-agents-mcp-server">Other agents: MCP server</a></li>
+</ul>
+</li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Other resources</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference external" href="https://ocamlpro.github.io/superbol-studio-oss/doc">API doc</a></li>
+<li class="toctree-l1"><a class="reference internal" href="license.html">Copyright and License</a></li>
+<li class="toctree-l1"><a class="reference external" href="https://github.com/ocamlpro/superbol-studio-oss">Sources and Issues on Github</a></li>
+</ul>
+
+        </div>
+      </div>
+    </nav>
+
+    <section data-toggle="wy-nav-shift" class="wy-nav-content-wrap"><nav class="wy-nav-top" aria-label="Mobile navigation menu" >
+          <i data-toggle="wy-nav-top" class="fa fa-bars"></i>
+          <a href="index.html">superbol-studio-oss</a>
+      </nav>
+
+      <div class="wy-nav-content">
+        <div class="rst-content">
+          <div role="navigation" aria-label="Page navigation">
+  <ul class="wy-breadcrumbs">
+      <li><a href="index.html" class="icon icon-home" aria-label="Home"></a></li>
+      <li class="breadcrumb-item active">Tools for AI Agents</li>
+      <li class="wy-breadcrumbs-aside">
+            <a href="_sources/ai-agents.rst.txt" rel="nofollow"> View page source</a>
+      </li>
+  </ul>
+  <hr/>
+</div>
+          <div role="main" class="document" itemscope="itemscope" itemtype="http://schema.org/Article">
+           <div itemprop="articleBody">
+             
+  <section id="tools-for-ai-agents">
+<h1>Tools for AI Agents<a class="headerlink" href="#tools-for-ai-agents" title="Link to this heading"></a></h1>
+<p><em>SuperBOL</em> gives AI agents (e.g. coding assistants) tools to find their way in
+COBOL programs, from what its LSP server knows of them:</p>
+<ul class="simple">
+<li><p><strong>outline</strong> of a program: its divisions, sections, paragraphs, and data items,
+with their line ranges;</p></li>
+<li><p><strong>symbol search</strong>: programs, sections, paragraphs, and data items of the
+workspace, by name;</p></li>
+<li><p><strong>problems</strong>: errors and warnings that SuperBOL reports;</p></li>
+<li><p><strong>project settings</strong>: dialect, source format, and where copybooks are.</p></li>
+</ul>
+<p>Outputs are text meant for language models: agents can use these tools instead
+of reading whole files, which COBOL programs make costly.</p>
+<section id="in-visual-studio-code">
+<h2>In Visual Studio Code<a class="headerlink" href="#in-visual-studio-code" title="Link to this heading"></a></h2>
+<p>With Visual Studio Code 1.101 or later, the extension makes the tools
+available to agents, e.g. Copilot in agent mode.  They can also be referred to
+in prompts: <code class="code docutils literal notranslate"><span class="pre">#cobolOutline</span></code>, <code class="code docutils literal notranslate"><span class="pre">#cobolSymbol</span></code>,
+<code class="code docutils literal notranslate"><span class="pre">#cobolProblems</span></code>, and <code class="code docutils literal notranslate"><span class="pre">#cobolSettings</span></code>.</p>
+</section>
+<section id="other-agents-mcp-server">
+<h2>Other agents: MCP server<a class="headerlink" href="#other-agents-mcp-server" title="Link to this heading"></a></h2>
+<p>For other agents, <code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">mcp</span></code> runs a <a class="reference external" href="https://modelcontextprotocol.io">Model Context Protocol</a>
+(MCP) server that provides the same tools on its standard input and output.
+The <code class="code docutils literal notranslate"><span class="pre">superbol-free</span></code> executable is built along with the LSP server; the
+Visual Studio Code extension also ships it, in the <code class="file docutils literal notranslate"><span class="pre">_dist</span></code> directory of
+the installed extension (e.g. <code class="file docutils literal notranslate"><span class="pre">superbol-free-linux-x64</span></code>).</p>
+<p>Agents start the server themselves, from the root directory of the workspace
+by default.  For instance, with Claude Code:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>superbol<span class="w"> </span>--<span class="w"> </span>superbol-free<span class="w"> </span>mcp
+</pre></div>
+</div>
+<p>Most other agents take a JSON configuration such as:</p>
+<div class="highlight-json notranslate"><div class="highlight"><pre><span></span><span class="p">{</span>
+<span class="w">  </span><span class="nt">&quot;mcpServers&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nt">&quot;superbol&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nt">&quot;command&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;superbol-free&quot;</span><span class="p">,</span><span class="w"> </span><span class="nt">&quot;args&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">&quot;mcp&quot;</span><span class="p">]</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="p">}</span>
+</pre></div>
+</div>
+<p>The server takes the following options:</p>
+<ul class="simple">
+<li><p><code class="code docutils literal notranslate"><span class="pre">--workspace</span> <span class="pre">DIR</span></code>: root directory of the workspace (the current
+directory by default);</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">--client-settings</span> <span class="pre">JSON</span></code>: settings for projects that have no
+<code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> file, as Visual Studio Code gives them with its
+<code class="code docutils literal notranslate"><span class="pre">superbol.cobol</span></code> settings (e.g. <code class="code docutils literal notranslate"><span class="pre">'{&quot;dialect&quot;:</span> <span class="pre">&quot;ibm&quot;}'</span></code>);</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">--encoding</span> <span class="pre">ENCODING</span></code>: decode files as Visual Studio Code does with
+this value of its <code class="code docutils literal notranslate"><span class="pre">files.encoding</span></code> setting;</p></li>
+<li><p><code class="code docutils literal notranslate"><span class="pre">--storage-directory</span> <span class="pre">DIR</span></code>, <code class="code docutils literal notranslate"><span class="pre">--no-caching</span></code>, and
+<code class="code docutils literal notranslate"><span class="pre">--force-syntax-diagnostics</span></code>, as for <code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">lsp</span></code>.</p></li>
+</ul>
+<p>Symbol search and problems only cover the files whose analysis SuperBOL has
+cached: those that the Visual Studio Code extension has analyzed, or that
+<code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span> <span class="pre">--walk-project</span></code> analyzes.  For the MCP server
+to find these analyses, give it the same <code class="code docutils literal notranslate"><span class="pre">--storage-directory</span></code>,
+<code class="code docutils literal notranslate"><span class="pre">--client-settings</span></code>, and <code class="code docutils literal notranslate"><span class="pre">--encoding</span></code> options.  The server stores
+the analyses of the files its tools open, but never rewrites caches as a
+whole, so that it can run along with an editor.</p>
+<p>In a workspace that has no <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> file, give
+<code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span></code> the root directory of the workspace with
+<code class="code docutils literal notranslate"><span class="pre">--project-root</span></code>: otherwise, it considers the directory of each file as
+the root of a separate project, and the MCP server does not find their
+analyses.  For instance, from the root directory of the workspace:</p>
+<div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>superbol-free<span class="w"> </span>cache<span class="w"> </span>analyze<span class="w"> </span>--project-root<span class="w"> </span>.<span class="w"> </span>--walk-project<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--client-settings<span class="w"> </span><span class="s1">&#39;{&quot;dialect&quot;: &quot;gnucobol&quot;, &quot;copybooks&quot;: [{&quot;dir&quot;: &quot;copybooks&quot;}]}&#39;</span>
+superbol-free<span class="w"> </span>mcp<span class="w"> </span><span class="se">\</span>
+<span class="w">  </span>--client-settings<span class="w"> </span><span class="s1">&#39;{&quot;dialect&quot;: &quot;gnucobol&quot;, &quot;copybooks&quot;: [{&quot;dir&quot;: &quot;copybooks&quot;}]}&#39;</span>
+</pre></div>
+</div>
+</section>
+</section>
+
+
+           </div>
+          </div>
+          <footer><div class="rst-footer-buttons" role="navigation" aria-label="Footer">
+        <a href="vim.html" class="btn btn-neutral float-left" title="SuperBOL plugin for Vim/Neovim" accesskey="p" rel="prev"><span class="fa fa-arrow-circle-left" aria-hidden="true"></span> Previous</a>
+        <a href="license.html" class="btn btn-neutral float-right" title="Copyright and License" accesskey="n" rel="next">Next <span class="fa fa-arrow-circle-right" aria-hidden="true"></span></a>
+    </div>
+
+  <hr/>
+
+  <div role="contentinfo">
+    <p>&#169; Copyright OCamlPro SAS.</p>
+  </div>
+
+  Built with <a href="https://www.sphinx-doc.org/">Sphinx</a> using a
+    <a href="https://github.com/readthedocs/sphinx_rtd_theme">theme</a>
+    provided by <a href="https://readthedocs.org">Read the Docs</a>.
+   
+
+</footer>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script>
+      jQuery(function () {
+          SphinxRtdTheme.Navigation.enable(true);
+      });
+  </script> 
+
+</body>
+</html>

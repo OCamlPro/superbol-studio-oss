@@ -33,6 +33,9 @@ Overview of sub-commands::
   lsp
     run LSP server
   
+  mcp
+    run MCP server
+  
   parallel
     Run a sub-command on batches of files, in parallel processes
   
@@ -395,6 +398,43 @@ Where options are:
 * :code:`--no-caching`   Disable caching (enabled by default)
 
 * :code:`--storage-directory DIR`   Directory under which to store cache data --- prevents the creation of a "_superbol" storage directory at the root of project trees.
+
+
+main.exe mcp
+~~~~~~~~~~~~~~
+
+run MCP server
+
+
+
+**DESCRIPTION**
+
+
+Start a Model Context Protocol (MCP) server on the standard input and output, that gives AI agents tools on the COBOL source files of the workspace: outlines, symbol search, problems, and project settings.
+
+Searching symbols and listing problems only cover the files whose analysis SuperBOL has cached, e.g. by its Visual Studio Code extension, or with **superbol-free cache analyze**; options that pertain to caches and settings should be the same as for these, for the MCP server to find their analyses.
+
+**USAGE**
+::
+  
+  main.exe mcp [OPTIONS]
+
+Where options are:
+
+
+* :code:`--caching`   Enable caching (enabled by default)
+
+* :code:`--client-settings JSON`   Configure projects that have no `superbol.toml' file as Visual Studio Code does with these settings of its `superbol.cobol' section (e.g. `{"dialect": "ibm"}')
+
+* :code:`--encoding ENCODING`   Decode files as Visual Studio Code does with this value of its `files.encoding' setting (e.g. `windows1252', `cp850').  Files are read as they are by default, or (with a warning listing the supported encodings) if ENCODING is not supported
+
+* :code:`--force-syntax-diagnostics`   Force reporting of syntax error and hint diagnostics for dialects other than COBOL85 (for which they are always enabled)
+
+* :code:`--no-caching`   Disable caching (enabled by default)
+
+* :code:`--storage-directory DIR`   Directory under which to store cache data --- prevents the creation of a "_superbol" storage directory at the root of project trees.
+
+* :code:`--workspace DIR`   Root directory of the workspace (the current directory by default)
 
 
 main.exe parallel
