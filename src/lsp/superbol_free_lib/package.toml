@@ -55,6 +55,7 @@ skip = ["index.mld", "main.ml"]
 cobol_common = "version"
 cobol_dialect = "version"
 cobol_indent = "version"
+cobol_lm_tools = "version"
 cobol_lsp = "version"
 cobol_parser = "version"
 cobol_typeck = "version"

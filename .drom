@@ -5,7 +5,7 @@ version:0.9.0
 
 # hash of toml configuration files
 # used for generation of all files
-974581b8a285ac285544de542d8e8f23:.
+1a52d21b63c871457d8ef025faac5b59:.
 # end context for .
 
 # begin context for .github/workflows/workflow.yml
@@ -55,7 +55,7 @@ c8281f46ba9a11d0b61bc8ef67eaa357:docs/style.css
 
 # begin context for dune-project
 # file dune-project
-589651d5045d5e0164e79c5fd2c677d7:dune-project
+c9c22e16ec221a6349ec9a1d2901c5f3:dune-project
 # end context for dune-project
 
 # begin context for opam/autofonce.opam
@@ -152,6 +152,11 @@ aed822dde870a4373b69b8f1affe0f48:opam/cobol_indent_old.opam
 # file opam/cobol_interp.opam
 e8478068010e3de2b6ab68a07b1ac7b8:opam/cobol_interp.opam
 # end context for opam/cobol_interp.opam
+
+# begin context for opam/cobol_lm_tools.opam
+# file opam/cobol_lm_tools.opam
+cc0ee19119b79cb22d1d805a63b4d65e:opam/cobol_lm_tools.opam
+# end context for opam/cobol_lm_tools.opam
 
 # begin context for opam/cobol_lsp.opam
 # file opam/cobol_lsp.opam
@@ -280,7 +285,7 @@ df084de80dfb026387e5fbcd01def787:opam/superbol-vscode-lib.opam
 
 # begin context for opam/superbol_free_lib.opam
 # file opam/superbol_free_lib.opam
-fed9520cafe4ba17a310d7bd76891630:opam/superbol_free_lib.opam
+4a09b1a3ad343da6eb6449af7a963f2b:opam/superbol_free_lib.opam
 # end context for opam/superbol_free_lib.opam
 
 # begin context for opam/superbol_platform.opam
@@ -687,6 +692,16 @@ f885eab1d69dbfea1d445db893b0c217:src/lsp/cobol_indent_old/dune
 # file src/lsp/cobol_indent_old/version.mlt
 a18438bf6e347bb93779045b0a7006d1:src/lsp/cobol_indent_old/version.mlt
 # end context for src/lsp/cobol_indent_old/version.mlt
+
+# begin context for src/lsp/cobol_lm_tools/dune
+# file src/lsp/cobol_lm_tools/dune
+ea71ae5ad528cb3a7dbcecb2cff662eb:src/lsp/cobol_lm_tools/dune
+# end context for src/lsp/cobol_lm_tools/dune
+
+# begin context for src/lsp/cobol_lm_tools/version.mlt
+# file src/lsp/cobol_lm_tools/version.mlt
+a18438bf6e347bb93779045b0a7006d1:src/lsp/cobol_lm_tools/version.mlt
+# end context for src/lsp/cobol_lm_tools/version.mlt
 
 # begin context for src/lsp/cobol_lsp/dune
 # file src/lsp/cobol_lsp/dune

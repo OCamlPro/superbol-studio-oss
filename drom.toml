@@ -350,6 +350,10 @@ dir = "src/lsp/cobol_lsp"
 # edit 'src/lsp/cobol_lsp/package.toml' for package-specific options
 
 [[package]]
+dir = "src/lsp/cobol_lm_tools"
+# edit 'src/lsp/cobol_lm_tools/package.toml' for package-specific options
+
+[[package]]
 dir = "src/lsp/pretty"
 # edit 'src/lsp/pretty/package.toml' for package-specific options
 

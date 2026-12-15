@@ -61,6 +61,7 @@ depends: [
   "cobol_typeck" {= version}
   "cobol_parser" {= version}
   "cobol_lsp" {= version}
+  "cobol_lm_tools" {= version}
   "cobol_indent" {= version}
   "cobol_dialect" {= version}
   "cobol_common" {= version}

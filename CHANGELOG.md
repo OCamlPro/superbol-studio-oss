@@ -3,6 +3,7 @@
 ## [_] Next release
 
 ### Added
+- Tools for AI agents in VS Code (e.g. Copilot in agent mode): outline of COBOL programs (`#cobolOutline`), symbol search (`#cobolSymbol`), problems (`#cobolProblems`), and project settings (`#cobolSettings`) [#763](https://github.com/OCamlPro/superbol-studio-oss/pull/763)
 - Proposal of a file name based on the `PROGRAM-ID` when saving an untitled COBOL document [#747](https://github.com/OCamlPro/superbol-studio-oss/pull/747)
 - Support for comment toggling, sensitive to source format [#746](https://github.com/OCamlPro/superbol-studio-oss/pull/746)
 - Reporting of REDEFINES clauses that do not immediately follow the data-name, according to the support of the dialect for this feature [#742](https://github.com/OCamlPro/superbol-studio-oss/pull/742)
@@ -23,6 +24,7 @@
 - New manifest-based cache [#709](https://github.com/OCamlPro/superbol-studio-oss/pull/709) [#711](https://github.com/OCamlPro/superbol-studio-oss/pull/711) [#712](https://github.com/OCamlPro/superbol-studio-oss/pull/712)
 
 ### Removed
+- Support for VS Code versions older than 1.101 (June 2025) [#763](https://github.com/OCamlPro/superbol-studio-oss/pull/763)
 - The `superbol.lspPath` setting, and with it the support for connecting to the LSP server remotely (`tcp://` values) [#717](https://github.com/OCamlPro/superbol-studio-oss/pull/717)
 
 ### Improved

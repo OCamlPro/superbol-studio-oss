@@ -18,8 +18,12 @@ module Types: sig
 end
 open Types
 
+(** [activate ?additional_lm_tools ~lsp_server_prefix extension] starts the
+    extension, with tools for language models from [additional_lm_tools] in
+    addition to the built-in ones (see {!Lm_tools.register}). *)
 val activate
-  : lsp_server_prefix:string
+  : ?additional_lm_tools: Superbol_lm_tools.tool list
+  -> lsp_server_prefix:string
   -> Vscode.ExtensionContext.t
   -> superbol_instance Promise.t
 val deactivate
@@ -30,3 +34,4 @@ module Printer = Superbol_printer
 module Instance = Superbol_instance
 module Config = Superbol_config
 module Extension = Superbol_extension
+module Lm_tools = Superbol_lm_tools
