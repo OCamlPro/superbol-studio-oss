@@ -5,7 +5,7 @@ version:0.9.0
 
 # hash of toml configuration files
 # used for generation of all files
-1a52d21b63c871457d8ef025faac5b59:.
+f49ba9ff77c7c1dee452a4fcd35b509b:.
 # end context for .
 
 # begin context for .github/workflows/workflow.yml
@@ -55,7 +55,7 @@ c8281f46ba9a11d0b61bc8ef67eaa357:docs/style.css
 
 # begin context for dune-project
 # file dune-project
-c9c22e16ec221a6349ec9a1d2901c5f3:dune-project
+15c2d5c57e776565bf62f35f6763f28c:dune-project
 # end context for dune-project
 
 # begin context for opam/autofonce.opam
@@ -155,7 +155,7 @@ e8478068010e3de2b6ab68a07b1ac7b8:opam/cobol_interp.opam
 
 # begin context for opam/cobol_lm_tools.opam
 # file opam/cobol_lm_tools.opam
-cc0ee19119b79cb22d1d805a63b4d65e:opam/cobol_lm_tools.opam
+adf1c4c94ec1bff816c0b8ee0d9e3b0c:opam/cobol_lm_tools.opam
 # end context for opam/cobol_lm_tools.opam
 
 # begin context for opam/cobol_lsp.opam
@@ -202,6 +202,11 @@ c1e944d7d71460e54b6b7ebbc0be0d65:opam/cobol_procedure.opam
 # file opam/ez_call.opam
 f11c2ddd12e8d686e3667a20cfe6ce82:opam/ez_call.opam
 # end context for opam/ez_call.opam
+
+# begin context for opam/ez_mcp.opam
+# file opam/ez_mcp.opam
+c66cfd12e5f054108713aaee6f85600c:opam/ez_mcp.opam
+# end context for opam/ez_mcp.opam
 
 # begin context for opam/ez_toml.opam
 # file opam/ez_toml.opam
@@ -695,7 +700,7 @@ a18438bf6e347bb93779045b0a7006d1:src/lsp/cobol_indent_old/version.mlt
 
 # begin context for src/lsp/cobol_lm_tools/dune
 # file src/lsp/cobol_lm_tools/dune
-ea71ae5ad528cb3a7dbcecb2cff662eb:src/lsp/cobol_lm_tools/dune
+264ab3e8dfeaa4ff2ab44a823754cc9d:src/lsp/cobol_lm_tools/dune
 # end context for src/lsp/cobol_lm_tools/dune
 
 # begin context for src/lsp/cobol_lm_tools/version.mlt
@@ -822,6 +827,16 @@ a18438bf6e347bb93779045b0a7006d1:src/lsp/ebcdic_lib/ebcdic_version.mlt
 # file src/lsp/ebcdic_lib/package.toml
 f431a6e111a04ad6c04ae8e14a4a8743:src/lsp/ebcdic_lib/package.toml
 # end context for src/lsp/ebcdic_lib/package.toml
+
+# begin context for src/lsp/ez_mcp/dune
+# file src/lsp/ez_mcp/dune
+70bdc441d821e7f3d8dcdf7a4fade919:src/lsp/ez_mcp/dune
+# end context for src/lsp/ez_mcp/dune
+
+# begin context for src/lsp/ez_mcp/version.mlt
+# file src/lsp/ez_mcp/version.mlt
+a18438bf6e347bb93779045b0a7006d1:src/lsp/ez_mcp/version.mlt
+# end context for src/lsp/ez_mcp/version.mlt
 
 # begin context for src/lsp/ezr_toml/dune
 # file src/lsp/ezr_toml/dune
