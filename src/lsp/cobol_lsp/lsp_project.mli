@@ -28,6 +28,20 @@ module TYPES: sig
       report_config_error: Superbol_project.Diagnostics.error -> unit;
       report_invalid_setting: key:string -> string -> unit;
     }
+
+  (** Why settings of a project could not be applied. *)
+  type settings_problem =
+    {
+      problem_origin: settings_origin;
+      problem_fallback: settings_fallback;    (** settings used instead *)
+      problem_cause: string;
+    }
+  and settings_origin =
+    | Project_file             (** every setting of the configuration file *)
+    | Client_setting of string (** key in the [superbol.cobol] section *)
+  and settings_fallback =
+    | Default_settings
+    | Previous_settings
 end
 include module type of TYPES
   with type path = TYPES.path
@@ -122,6 +136,14 @@ val update_project_config
   -> t
   -> bool
 val get_project_config: ?flat:bool -> t -> Yojson.Safe.t
+
+(** Problems met when settings of the given project were last loaded or
+    updated. *)
+val settings_problems_of: t -> settings_problem list
+
+(** Whether the settings of the configuration file of the given project, if any,
+    were applied when it was last loaded. *)
+val has_valid_config_file: t -> bool
 
 (** {1 Miscellaneous} *)
 

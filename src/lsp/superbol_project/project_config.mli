@@ -73,6 +73,15 @@ val save
   -> t
   -> unit
 
+(** [is_outdated ~platform ~config_filename config] tells whether the
+    contents of the file differ from what [config] was last loaded from.  A
+    missing file is the same as an empty one.  May raise [Sys_error]. *)
+val is_outdated
+  : platform: Cobol_common.Platform.TYPES.platform
+  -> config_filename:string
+  -> t
+  -> bool
+
 (** [reload ~verbose ~config_filename config] returns [true], possibly along
     diagnostics, if the reloaded configuration has changed. *)
 val reload

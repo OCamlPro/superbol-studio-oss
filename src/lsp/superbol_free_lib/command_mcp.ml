@@ -38,6 +38,7 @@ let mcp_tool ?extensions server (tool: TOOLS.Types.tool) : Ez_mcp.Server.tool =
         ~annotations:(MCP.Tool_annotations.create ()
                         ~read_only_hint:true ~open_world_hint:false);
     call = begin fun arguments ->
+      server := Cobol_lsp.Server.refresh_project_configs !server;
       let TOOLS.Types.{ text; is_error }, registry =
         TOOLS.call ?extensions ~open_files:true ~with_editor:false !server
           ~name:tool.name ~arguments in

@@ -14,6 +14,10 @@
 module StrMap = EzCompat.StringMap
 module LSP = Cobol_lsp
 
+(** [normalize_filename filename] spells [filename] as the server does: with
+    slashes, and lowercase drive letters on Windows. *)
+val normalize_filename: string -> string
+
 type test_project =
   {
     projdir: string;

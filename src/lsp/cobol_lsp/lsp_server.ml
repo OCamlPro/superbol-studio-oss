@@ -635,6 +635,31 @@ let on_project_config_file_changes changes registry =
   end registry changes
 
 
+let refresh_project_configs registry =
+  let refresh project registry =
+    let problems = Lsp_project.settings_problems_of project <> [] in
+    if not (problems || Superbol_project.has_outdated_config project
+              ~platform:Lsp_platform.record)
+    then registry
+    else
+      let changed = Lsp_project.reload_project_config project in
+      let registry, out_of_date_docs =
+        if changed
+        then extract_docs_of ~project registry
+        else registry, URIMap.empty
+      in
+      (* Without configuration file, reloading resets every setting. *)
+      use_preset_client_config_for ~project registry |>
+      ignore_promise_result |>
+      reload_docs_of ~project out_of_date_docs
+  in
+  Lsp_project.SET.fold begin fun project registry ->
+    try refresh project registry with Sys_error msg ->
+      Lsp_io.log_error "Unable@ to@ read@ project@ configuration:@ %s" msg;
+      registry
+  end registry.projects registry
+
+
 let on_watched_file_changes changes registry =
   (* Note: for now, we only watch configuration files. *)
   on_project_config_file_changes changes registry

@@ -650,7 +650,7 @@
       {
         "name": "superbol_cobol_diagnostics",
         "displayName": "COBOL Problems",
-        "modelDescription": "List the errors and warnings that the SuperBOL language server reports on COBOL source files (syntax errors, unknown or ambiguous names, invalid clauses, missing copybooks, ...), with their 1-based line and column.  Use it after editing COBOL code to check that it is still valid, or to find what to fix.  Without a file, it lists the problems of every COBOL file of the workspace that SuperBOL has analyzed, and tells how many of the programs of the workspace that is.",
+        "modelDescription": "List the errors and warnings that the SuperBOL language server reports on COBOL source files (syntax errors, unknown or ambiguous names, invalid clauses, missing copybooks, ...), with their 1-based line and column.  Use it after editing COBOL code to check that it is still valid, or to find what to fix.  It fails on a file that SuperBOL has not analyzed and cannot analyze.  Copybooks are only checked as part of the programs that include them.  Without a file, it lists the problems of every COBOL file of the workspace that SuperBOL has analyzed, and tells how many of the programs of the workspace that is.",
         "userDescription": "Errors and warnings that SuperBOL reports on COBOL files.",
         "toolReferenceName": "cobolProblems",
         "canBeReferencedInPrompt": true,

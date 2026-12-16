@@ -12,7 +12,6 @@
 (**************************************************************************)
 
 open EzCompat
-open Ez_file.V1
 open Ez_toml.V1
 open TOML.Types
 
@@ -63,39 +62,33 @@ let make_empty () =
     checksum = Digest.string "";
     update_hooks = [] }
 
-let load ?(verbose = false) filename =
+let load ?(verbose = false) ~read_file filename =
   if verbose then
     Pretty.error "Trying to load `%s'...@?" filename;
 
-  try
-    (* Use exception to check file existence while attempting to read. *)
-    let string = EzFile.read_file filename in
-    if verbose then Pretty.error " done@.";
-    { toml = TOML.of_string ~file:filename string;
-      checksum = Digest.string string;
-      update_hooks = [] }
-  with Sys_error _ when not (EzFile.exists filename) ->
-    (* Only intercept and return empty if the file does not exist, and let every
-       other case escape. *)
-    if verbose then Pretty.error " not found@.";
-    make_empty ()
+  match read_file filename with
+  | Some string ->
+      if verbose then Pretty.error " done@.";
+      { toml = TOML.of_string ~file:filename string;
+        checksum = Digest.string string;
+        update_hooks = [] }
+  | None ->
+      if verbose then Pretty.error " not found@.";
+      make_empty ()
 
-let reload ?(verbose = false) filename toml =
+let reload ?(verbose = false) ~read_file filename toml =
   if verbose then
     Pretty.error "Trying to reload `%s'...@?" filename;
 
-  try
-    (* Use exception to check file existence while attempting to read. *)
-    let string = EzFile.read_file filename in
-    if verbose then Pretty.error " done@.";
-    toml.toml <- TOML.of_string ~file:filename string;
-    toml.checksum <- Digest.string string
-  with Sys_error _ when not (EzFile.exists filename) ->
-    (* Only intercept and return empty if the file does not exist, and let every
-       other case escape. *)
-    if verbose then Pretty.error " not found@.";
-    toml.toml <- TOML.node (Table StringMap.empty);
-    toml.checksum <- Digest.string ""
+  match read_file filename with
+  | Some string ->
+      if verbose then Pretty.error " done@.";
+      toml.toml <- TOML.of_string ~file:filename string;
+      toml.checksum <- Digest.string string
+  | None ->
+      if verbose then Pretty.error " not found@.";
+      toml.toml <- TOML.node (Table StringMap.empty);
+      toml.checksum <- Digest.string ""
 
 let save ?(verbose = false) filename toml =
   if toml.update_hooks = [] then

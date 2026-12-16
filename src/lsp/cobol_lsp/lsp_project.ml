@@ -27,6 +27,19 @@ module TYPES = struct
       report_config_error: Superbol_project.Diagnostics.error -> unit;
       report_invalid_setting: key:string -> string -> unit;
     }
+
+  type settings_problem =
+    {
+      problem_origin: settings_origin;
+      problem_fallback: settings_fallback;
+      problem_cause: string;
+    }
+  and settings_origin =
+    | Project_file
+    | Client_setting of string
+  and settings_fallback =
+    | Default_settings
+    | Previous_settings
 end
 
 include TYPES
@@ -60,7 +73,58 @@ let show_n_forget_diagnostics ?force { result = project; diags } =
   show_diagnostics ?force project diags;
   project
 
+(* Problems in settings, by root directory of projects: projects only hold the
+   settings used instead. *)
+let settings_problems: (string, settings_problem list) Hashtbl.t =
+  Hashtbl.create 1
+
+let settings_problems_of project =
+  Option.value ~default:[] @@
+  Hashtbl.find_opt settings_problems @@
+  string_of_rootdir @@ rootdir project
+
+(* Replaces the problem in settings from [origin], if any. *)
+let set_settings_problem ~rootdir origin problem =
+  let rootdir = string_of_rootdir rootdir in
+  let others =
+    Option.value ~default:[] (Hashtbl.find_opt settings_problems rootdir) |>
+    List.filter (fun { problem_origin; _ } -> problem_origin <> origin)
+  in
+  match Option.to_list problem @ others with
+  | [] -> Hashtbl.remove settings_problems rootdir
+  | problems -> Hashtbl.replace settings_problems rootdir problems
+
+let forget_client_settings_problems project =
+  List.iter begin fun { problem_origin; _ } ->
+    match problem_origin with
+    | Client_setting _ ->
+        set_settings_problem ~rootdir:(rootdir project) problem_origin None
+    | Project_file ->
+        ()
+  end (settings_problems_of project)
+
+let project_file_fallback ~rootdir =
+  Option.value ~default:[] @@
+  Hashtbl.find_opt settings_problems (string_of_rootdir rootdir) |>
+  List.find_map begin function
+    | { problem_origin = Project_file; problem_fallback; _ } ->
+        Some problem_fallback
+    | { problem_origin = Client_setting _; _ } ->
+        None
+  end
+
+let has_valid_config_file project =
+  project_file_fallback ~rootdir:(rootdir project) = None
+
+let settings_problem origin ~fallback e =
+  { problem_origin = origin;
+    problem_fallback = fallback;
+    problem_cause = Pretty.to_string "@[<h>%a@]"
+        Superbol_project.Diagnostics.pp_error e }
+
 let on_project_config_error e ~rootdir ~layout =
+  set_settings_problem ~rootdir Project_file @@
+  Some (settings_problem Project_file e ~fallback:Default_settings);
   Lsp_io.log_error "Error@ in@ project@ configuration:@ resorting@ to@ defaults.";
   Lsp_io.log_info "Cause:@ %a" Superbol_project.Diagnostics.pp_error e;
   let diags = DIAGS.Set.error "%a" Superbol_project.Diagnostics.pp_error e in
@@ -69,8 +133,12 @@ let on_project_config_error e ~rootdir ~layout =
 
 let for_ ~rootdir ~layout =
   try
-    show_n_forget_diagnostics @@
-    Superbol_project.for_ ~platform:Lsp_platform.record ~rootdir ~layout
+    let project = Superbol_project.for_ ~rootdir ~layout
+        ~platform:Lsp_platform.record in
+    (* A project that is already loaded may still have out-dated settings. *)
+    if project_file_fallback ~rootdir = Some Default_settings then
+      set_settings_problem ~rootdir Project_file None;
+    show_n_forget_diagnostics project
   with Superbol_project.Config.ERROR e ->
     on_project_config_error e ~rootdir ~layout
 
@@ -266,14 +334,33 @@ let update_project_config
       | None -> false
       | Some v -> update project v
     with Invalid_argument msg ->
+      set_settings_problem ~rootdir:(rootdir project) (Client_setting key) @@
+      Some { problem_origin = Client_setting key;
+             problem_fallback = Previous_settings;
+             problem_cause = "Invalid value: " ^ msg };
       reporter.report_invalid_setting ~key msg;
       false
   in
+  let set_problem key problem =
+    set_settings_problem ~rootdir:(rootdir project) (Client_setting key) problem
+  in
+  let recording key =
+    { reporter with
+      report_config_error = begin fun e ->
+        set_problem key @@
+        Some (settings_problem (Client_setting key) e
+                ~fallback:Previous_settings);
+        reporter.report_config_error e
+      end }
+  in
   List.fold_left begin fun u (key, update) ->
+    set_problem key None;
     update_config assoc key update project || u
   end false [
-    "dialect", from_string ~f:(update_dialect ~platform ~reporter);
-    "sourceFormat", from_string ~f:(update_source_format ~reporter);
+    "dialect",
+    from_string ~f:(update_dialect ~platform ~reporter:(recording "dialect"));
+    "sourceFormat",
+    from_string ~f:(update_source_format ~reporter:(recording "sourceFormat"));
     "sourceFormatByExtension", update_source_format_by_extension;
     "copybooks", update_copybooks;
     "copyexts", update_copyexts;
@@ -284,17 +371,29 @@ let update_project_config
 
 (** Returns [true] whenever the configuration has changed. *)
 let reload_project_config project =
+  let set_problem =
+    set_settings_problem ~rootdir:(rootdir project) Project_file in
+  let set_error e =
+    let fallback =                (* the previous settings may be defaults *)
+      Option.value ~default:Previous_settings @@
+      project_file_fallback ~rootdir:(rootdir project) in
+    set_problem @@ Some (settings_problem Project_file e ~fallback) in
+  if Sys.file_exists project.config_filename then
+    forget_client_settings_problems project;       (* it overrides them all *)
   try
     let { result = changed; diags } =
       Superbol_project.reload_config project ~platform:Lsp_platform.record
     in
+    set_problem None;
     show_diagnostics ~force:true project diags;
     changed
   with
   | Superbol_project.Config.ERROR (Cobol_config_error _ as e) ->
+      set_error e;
       Lsp_io.notify_error "%a" Superbol_project.Diagnostics.pp_error e;
       false
   | Superbol_project.Config.ERROR e ->
+      set_error e;
       show_diagnostics ~force:true project @@
       DIAGS.Set.error "%a" Superbol_project.Diagnostics.pp_error e;
       false

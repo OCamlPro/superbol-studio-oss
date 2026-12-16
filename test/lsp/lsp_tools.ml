@@ -64,6 +64,11 @@ let call ?extensions ?open_files ?with_editor server name arguments =
   Printf.printf "### %s%s\n%s\n" name (if is_error then " (error)" else "") text;
   server
 
+(** Enters a new directory, whose name is spelled as in messages of the
+    server. *)
+let make_projdir () =
+  normalize_filename @@ Superbol_testutils.Tempdir.make_n_enter "superbol-tools"
+
 let file projdir name = "filePath", `String (Filename.concat projdir name)
 
 let%expect_test "tools on open documents" =
@@ -178,7 +183,7 @@ let%expect_test "tools on documents that are not open" =
 
 let%expect_test "coverage of the workspace" =
   (* With a cache, unlike [make_lsp_project]. *)
-  let projdir = Superbol_testutils.Tempdir.make_n_enter "superbol-tools" in
+  let projdir = make_projdir () in
   let write = Lsp_caching.write ~projdir in
   ignore (write Lsp_caching.layout.project_config_filename "");
   ignore (write "payroll.cob" prog);
@@ -225,6 +230,147 @@ let%expect_test "coverage of the workspace" =
     Symbols matching "broken", best matches first (lines are 1-based):
     program BROKEN: broken.cob [L2-8]
     Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}]
+
+let%expect_test "problems of a file that is not open" =
+  let projdir = make_projdir () in
+  let write name text = ignore (Lsp_caching.write ~projdir name text) in
+  write Lsp_caching.layout.project_config_filename "";
+  write "payroll.cob" prog;
+  write "broken.cob" broken;
+  write "rec.cpy" "       01 REC PIC X.\n";
+  let server = Lsp_caching.(open_doc (server ()) ~projdir "payroll.cob") in
+  let problems ?open_files server name =
+    let server =
+      call ?open_files ~with_editor:(open_files <> Some true) server
+        "superbol_cobol_diagnostics" [file projdir name] in
+    (* Only show the output of the tool, without messages of the server. *)
+    let output = [%expect.output] in
+    let start = Str.search_forward (Str.regexp_string "###") output 0 in
+    print_string @@
+    Str.global_replace (Str.regexp_string projdir) "__rootdir__" @@
+    Str.string_after output start;
+    server
+  in
+  (* Never analyzed, and the tool may not open it. *)
+  let server = problems server "broken.cob" in
+  [%expect {|
+    ### superbol_cobol_diagnostics (error)
+    SuperBOL has not analyzed broken.cob in its current state, so its problems are unknown.  Opening it in the editor analyzes it. |}];
+  let server = problems ~open_files:true server "broken.cob" in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports 1 error and 0 warnings in broken.cob (lines and columns are 1-based):
+    broken.cob:6:20: error: Invalid syntax
+    broken.cob:6:20: hint: Missing <picture character string> . |}];
+  (* Its diagnostics are now cached. *)
+  let server = problems server "broken.cob" in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports 1 error and 0 warnings in broken.cob (lines and columns are 1-based):
+    broken.cob:6:20: error: Invalid syntax
+    broken.cob:6:20: hint: Missing <picture character string> . |}];
+  (* They are out-dated once the file changes. *)
+  write "broken.cob" prog;
+  let server = problems server "broken.cob" in
+  [%expect {|
+    ### superbol_cobol_diagnostics (error)
+    SuperBOL has not analyzed broken.cob in its current state, so its problems are unknown.  Opening it in the editor analyzes it. |}];
+  let server = problems ~open_files:true server "broken.cob" in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports no problems in broken.cob. |}];
+  let server = problems ~open_files:true server "rec.cpy" in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports no problems in rec.cpy.
+    This file is a copybook: SuperBOL only checks it as part of the analyzed programs that include it.
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}];
+  let _server = problems ~open_files:true server "missing.cob" in
+  [%expect {|
+    ### superbol_cobol_diagnostics (error)
+    There is no file __rootdir__/missing.cob. |}]
+
+let%expect_test "settings that could not be applied" =
+  let projdir = make_projdir () in
+  let write name text = ignore (Lsp_caching.write ~projdir name text) in
+  let config = Lsp_caching.layout.project_config_filename in
+  write config "[cobol]\nsource-format = \"bogus\"\n";
+  write "payroll.cob" prog;
+  let server = Lsp_caching.(open_doc (server ()) ~projdir "payroll.cob") in
+  let call server name arguments =
+    let server = call server name arguments in
+    let output = [%expect.output] in
+    let start = Str.search_forward (Str.regexp_string "###") output 0 in
+    (* Without the directories where dialects are searched. *)
+    print_string @@
+    Str.global_replace (Str.regexp " (search path: [^)]*)") "" @@
+    Str.global_replace (Str.regexp_string projdir) "__rootdir__" @@
+    Str.string_after output start;
+    server
+  in
+  let problems server =
+    call server "superbol_cobol_diagnostics" [file projdir "payroll.cob"] in
+  let server = problems server in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    Warning: SuperBOL could not apply the settings in __rootdir__/superbol.toml, and uses default settings instead, including for the dialect, the source format, and copybooks.  Results may be wrong until the user fixes this.  Cause: Unknown reference source-format: `bogus'
+    SuperBOL reports no problems in payroll.cob. |}];
+  let server = call server "superbol_cobol_project_settings" [] in
+  [%expect {|
+    ### superbol_cobol_project_settings
+    Warning: SuperBOL could not apply the settings in __rootdir__/superbol.toml, and uses default settings instead, including for the dialect, the source format, and copybooks.  Results may be wrong until the user fixes this.  Cause: Unknown reference source-format: `bogus'
+    SuperBOL settings of the project that holds __rootdir__:
+    cobol.dialect: "default"
+    cobol.sourceFormat: "auto"
+    cobol.sourceFormatByExtension: {}
+    cobol.copybooks: [{"dir":"."}]
+    cobol.copyexts: ["cpy","cbl","cob"]
+    cobol.excludeDirs: ["_build","_opam","node_modules"]
+    cobol.mfComment: false |}];
+  let project = LSP.Project.SET.choose server.projects in
+  (* Fixed, then broken again: the last valid settings remain. *)
+  write config "[cobol]\nsource-format = \"fixed\"\n";
+  ignore (LSP.Project.reload_project_config project);
+  let server = problems server in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports no problems in payroll.cob. |}];
+  let saves_project () =
+    ignore [%expect.output];
+    LSP.Server.save_project_caches server;
+    let output = [%expect.output] in
+    match Str.search_forward (Str.regexp_string "Wrote cache") output 0 with
+    | _ -> true
+    | exception Not_found -> false
+  in
+  Printf.printf "saved: %b" (saves_project ());
+  [%expect {| saved: true |}];
+  write config "[cobol]\ndialect = \"nope\"\n";
+  ignore (LSP.Project.reload_project_config project);
+  Printf.printf "saved: %b" (saves_project ());
+  [%expect {| saved: false |}];
+  let server = problems server in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    Warning: SuperBOL could not apply the settings in __rootdir__/superbol.toml, and uses the last valid ones instead.  Results may be wrong until the user fixes this.  Cause: Configuration file `nope.conf' not found
+    SuperBOL reports no problems in payroll.cob. |}];
+  write config "";
+  ignore (LSP.Project.reload_project_config project);
+  (* From the client. *)
+  let update settings =
+    ignore (LSP.Project.update_project_config settings project) in
+  update ["dialect", `String "nope"; "mfComment", `String "yes"];
+  let server = problems server in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    Warning: SuperBOL could not apply setting `superbol.cobol.mfComment` for __rootdir__, and uses its last valid value, or the default one, instead.  Results may be wrong until the user fixes this.  Cause: Invalid value: "yes"
+    Warning: SuperBOL could not apply setting `superbol.cobol.dialect` for __rootdir__, and uses its last valid value, or the default one, instead.  Results may be wrong until the user fixes this.  Cause: Configuration file `nope.conf' not found
+    SuperBOL reports no problems in payroll.cob. |}];
+  update ["dialect", `String "default"];
+  let _server = problems server in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports no problems in payroll.cob. |}]
 
 let%expect_test "definitions without editor" =
   List.iter begin fun TOOLS.Types.{ name; input_schema; _ } ->

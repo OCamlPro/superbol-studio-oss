@@ -126,3 +126,50 @@ let%expect_test "a dialect given as a .conf file survives the round trip from/to
               #Indenter configuration
               [cobol.indent]
     after:    __rootdir__/my.conf (mf-strict) |}];;
+
+let%expect_test "configuration files are read through the platform" =
+  let contents = ref (Some "[cobol]\nsource-format = \"free\"\n") in
+  let platform =
+    { Superbol_platform.record with
+      read_text_file = begin fun file ->
+        match !contents with
+        | Some text -> text
+        | None -> raise @@ Sys_error (file ^ ": no such file")
+      end;
+      stat_file = begin fun ?follow:_ _ ->
+        Option.map (fun text ->
+            Cobol_common.Platform.TYPES.{ file_kind = Regular_file;
+                                          file_mtime = 0.;
+                                          file_size = String.length text })
+          !contents
+      end }
+  in
+  (* Holds no configuration file. *)
+  let rootdir =
+    Superbol_project.rootdir_at ~dirname:(Filename.get_temp_dir_name ()) in
+  let layout = Superbol_project.Layout.default in
+  let { result = project; _ }: _ Cobol_common.Diagnostics.with_diags =
+    Superbol_project.for_ ~platform ~rootdir ~layout in
+  let show step =
+    Printf.printf "%s: %s, outdated: %b\n" step
+      (Yojson.Safe.to_string @@ Yojson.Safe.Util.member "cobol.sourceFormat" @@
+       Cobol_lsp.Project.get_project_config project)
+      (Superbol_project.has_outdated_config ~platform project)
+  in
+  let reload () =
+    ignore @@ Superbol_project.reload_config ~platform project in
+  show "loaded";
+  contents := Some "[cobol]\nsource-format = \"fixed\"\n";
+  show "changed";
+  reload ();
+  show "reloaded";
+  contents := None;
+  show "deleted";
+  reload ();
+  show "reloaded";
+  [%expect {|
+    loaded: "free", outdated: false
+    changed: "free", outdated: true
+    reloaded: "fixed", outdated: false
+    deleted: "fixed", outdated: true
+    reloaded: "auto", outdated: false |}]

@@ -71,15 +71,25 @@ val add_section_update: toml_handle -> string -> (name: string -> section) -> un
 
 (** {1 Input/output} *)
 
-(** [load ~verbose filename] load and returns a handle for the TOML file
-    [filename].  Returns an empty TOML if [filename] does not exist.  Raises
-    [Sys_error] if the file exists but is not readable. *)
-val load: ?verbose: bool -> string -> toml_handle
+(** [load ~verbose ~read_file filename] load and returns a handle for the TOML
+    file [filename].  [read_file] gives the contents of a file, or [None] if it
+    does not exist: the handle is then an empty TOML.  Lets any exception raised
+    by [read_file] escape. *)
+val load
+  : ?verbose: bool
+  -> read_file: (string -> string option)
+  -> string
+  -> toml_handle
 
-(** [reload ~verbose filename handle] reloads the TOML file [filename].  Resets
-    the handle to an empty TOML if [filename] does not exit.  Raises [Sys_error]
-    if the file exists but is not readable. *)
-val reload: ?verbose: bool -> string -> toml_handle -> unit
+(** [reload ~verbose ~read_file filename handle] reloads the TOML file
+    [filename].  Resets the handle to an empty TOML if [filename] does not
+    exist.  See {!load} about [read_file]. *)
+val reload
+  : ?verbose: bool
+  -> read_file: (string -> string option)
+  -> string
+  -> toml_handle
+  -> unit
 
 (** [save ~verbose filename handle] triggers update hooks (that update the TOML
     representation), and save it in [filename] if the representation has been
