@@ -259,6 +259,14 @@ let get_indent_config toml =
 
    For now, many of the `get_*` functions just raise {!ERROR}. *)
 
+(* [None] if the file does not exist.  Raises [Sys_error] if it exists but
+   cannot be read.  Checksums of TOML handles are those of these contents. *)
+let read_file ~(platform: Cobol_common.Platform.TYPES.platform) filename =
+  match platform.read_text_file filename with
+  | contents -> Some contents
+  | exception Sys_error _ when platform.stat_file filename = None -> None
+
+
 let load_file ~platform ?(verbose=false) config_filename =
   let load_section toml_handle keys toml =
     let section = TOML.get keys toml in
@@ -279,7 +287,8 @@ let load_file ~platform ?(verbose=false) config_filename =
         source_encoding = None }
   in
   try
-    let toml_handle = Ezr_toml.load ~verbose config_filename in
+    let toml_handle = Ezr_toml.load ~verbose config_filename
+        ~read_file:(read_file ~platform) in
     let DIAGS.{ result; _ } as config =
       let toml = Ezr_toml.toml toml_handle in
       try load_section toml_handle toml [config_section_name]
@@ -294,6 +303,12 @@ let load_file ~platform ?(verbose=false) config_filename =
 
 let save ?verbose ~config_filename config =
   Ezr_toml.save ?verbose config_filename config.toml_handle
+
+
+let is_outdated ~platform ~config_filename config =
+  let contents =                        (* as for handles of missing files *)
+    Option.value ~default:"" (read_file ~platform config_filename) in
+  Digest.string contents <> Ezr_toml.checksum config.toml_handle
 
 
 let reload ~platform ?(verbose=false) ~config_filename config =
@@ -335,7 +350,8 @@ let reload ~platform ?(verbose=false) ~config_filename config =
     DIAGS.result changed ~diags
   in
   try
-    Ezr_toml.reload ~verbose config_filename config.toml_handle;
+    Ezr_toml.reload ~verbose config_filename config.toml_handle
+      ~read_file:(read_file ~platform);
     let toml = Ezr_toml.toml config.toml_handle in
     try
       reload_section toml [config_section_name]
@@ -449,12 +465,13 @@ let to_cache { dialect_name; source_format; source_format_by_extension;
     cached_toml_handle = Ezr_toml.cacheable toml_handle;
   }
 
-let of_cache ~platform ~config_filename
+let of_cache ~(platform: Cobol_common.Platform.TYPES.platform) ~config_filename
     { cached_dialect; cached_source_format; cached_source_format_by_extension;
       cached_libpath; cached_libexts; cached_indent_config;
       cached_exclude_dirs; cached_mf_comment;
       cached_toml_handle = toml_handle } =
-  if Ezr_toml.checksum toml_handle <> Digest.file config_filename
+  if Ezr_toml.checksum toml_handle <>
+     Digest.string (platform.read_text_file config_filename)
   then raise BAD_CHECKSUM;
   let DIAGS.{ result = cobol_config; _ } =
     cobol_config_from_dialect_name ~platform ~verbose:false cached_dialect in

@@ -68,19 +68,71 @@ let severity_name : DiagnosticSeverity.t option -> string = function
   | Some Information -> "info"
   | Some Hint | None -> "hint"
 
-let diagnostics ({ registry; _ } as env) args =
-  let all = all_diagnostics registry in
-  let scope, diags, with_coverage =
-    match Tool.file_uri registry args with
-    | None ->
-        "in the workspace", URIMap.bindings all, Tool.with_coverage env
-    | Some uri ->
-        let uri = LSP.Diagnostics.normalize_uri uri in
-        "in " ^ Tool.display_path registry uri,
-        [uri, Option.value ~default:[] (URIMap.find_opt uri all)],
-        Fun.id
+(** Tells whether the file at [uri], that is not open, is a copybook, and
+    whether the cache holds its up-to-date diagnostics. *)
+let status_on_disk { params; projects; _ } uri =
+  match LSP.Project.SET.for_ ~uri projects with
+  | exception Not_found ->
+      `Not_analyzed
+  | project ->
+      let filename = LSP.Utils.path_of_uri uri in
+      let contents = Superbol_project.read_source project filename
+          ~platform:LSP.Platform.record in
+      if LSP.Project.detect_copybook ~uri ~contents project then `Copybook else
+        match LSP.Project_cache.cached_diagnostics ~params project [filename] with
+        | [_, Some _] -> `Analyzed
+        | _ -> `Not_analyzed
+
+(** Makes sure that the diagnostics of the file at [uri] are known, by analyzing
+    it if [env] allows it.  Copybooks are only analyzed as part of the programs
+    that include them. *)
+let ensure_analyzed env uri =
+  match Tool.find_doc env.registry uri with
+  | Some { copybook; _ } ->
+      if copybook then `Copybook else `Analyzed
+  | None ->
+      let path = LSP.Utils.path_of_uri uri in
+      if not (Sys.file_exists path) || Sys.is_directory path then
+        Tool.fail "There is no file %s." path;
+      match status_on_disk env.registry uri with
+      | `Copybook | `Analyzed as status ->
+          status
+      | `Not_analyzed when not env.open_files ->
+          Tool.fail "SuperBOL has not analyzed %s in its current state, so its \
+                     problems are unknown.  Opening it in the editor analyzes \
+                     it." (Tool.display_path env.registry uri)
+      | `Not_analyzed ->
+          match Tool.open_doc env uri with
+          | Some { copybook = true; _ } -> `Copybook
+          | Some _ -> `Analyzed
+          | None -> Tool.fail "Unable to analyze %s."
+                      (Tool.display_path env.registry uri)
+
+let with_copybook_note env text =
+  Tool.with_coverage env @@
+  text ^ "This file is a copybook: SuperBOL only checks it as part of the \
+          analyzed programs that include it.\n"
+
+let diagnostics env args =
+  let uri =
+    Option.map LSP.Diagnostics.normalize_uri (Tool.file_uri env.registry args) in
+  let complete =
+    match Option.map (ensure_analyzed env) uri with
+    | None -> Tool.with_coverage env
+    | Some `Copybook -> with_copybook_note env
+    | Some `Analyzed -> Fun.id
   in
-  with_coverage @@
+  let registry = env.registry in
+  let all = all_diagnostics registry in
+  let scope, diags =
+    match uri with
+    | None ->
+        "in the workspace", URIMap.bindings all
+    | Some uri ->
+        "in " ^ Tool.display_path registry uri,
+        [uri, Option.value ~default:[] (URIMap.find_opt uri all)]
+  in
+  complete @@
   let diags =
     List.concat_map (fun (uri, ds) ->
         let path = Tool.display_path registry uri in
@@ -131,7 +183,10 @@ let definition ~with_editor:_ =
                          errors, unknown or ambiguous names, invalid clauses, \
                          missing copybooks, ...), with their 1-based line and \
                          column.  Use it after editing COBOL code to check that \
-                         it is still valid, or to find what to fix.  Without a \
+                         it is still valid, or to find what to fix.  It \
+                         fails on a file that SuperBOL has not analyzed and \
+                         cannot analyze.  Copybooks are only checked as part \
+                         of the programs that include them.  Without a \
                          file, it lists the problems of every COBOL file of \
                          the workspace that SuperBOL has analyzed, and tells \
                          how many of the programs of the workspace that is.";

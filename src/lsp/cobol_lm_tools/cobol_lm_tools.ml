@@ -44,21 +44,26 @@ let find_tool extensions name =
     (definition ~with_editor:true).name = name
   end (tools extensions)
 
+let run_tool run env ~name ~arguments =
+  match run env arguments with
+  | text ->
+      { text; is_error = false }
+  | exception Tool_error text ->
+      { text; is_error = true }
+  | exception (Jsonrpc.Response.Error.E { message; _ }) ->
+      { text = message; is_error = true }
+  | exception e ->
+      Cobol_lsp.IO.log_error "Tool %s failed: %a" name Fmt.exn e;
+      { text = Fmt.str "Internal error of tool %s." name; is_error = true }
+
 let run extensions env ~name ~arguments =
   match find_tool extensions name with
   | None ->
       { text = Fmt.str "Unknown tool: %s" name; is_error = true }
   | Some { run; _ } ->
-      match run env arguments with
-      | text ->
-          { text; is_error = false }
-      | exception Tool_error text ->
-          { text; is_error = true }
-      | exception (Jsonrpc.Response.Error.E { message; _ }) ->
-          { text = message; is_error = true }
-      | exception e ->
-          Cobol_lsp.IO.log_error "Tool %s failed: %a" name Fmt.exn e;
-          { text = Fmt.str "Internal error of tool %s." name; is_error = true }
+      let { text; is_error } = run_tool run env ~name ~arguments in
+      (* Once the tool is done, as it may load projects. *)
+      { text = Tool.settings_warnings env arguments ^ text; is_error }
 
 let call ?(extensions = default_extensions) ?(open_files = false)
     ?(with_editor = true) registry ~name ~arguments =

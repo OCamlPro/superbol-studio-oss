@@ -33,6 +33,7 @@
 - Workspace analyzis for every COBOL file, that now runs in parallel sub-processes, and reports diagnostics of files that are not open [#717](https://github.com/OCamlPro/superbol-studio-oss/pull/717)
 
 ### Fixed
+- Invalid `superbol.toml` files, that were not reported anymore after a restart, with previous settings being used instead [#771](https://github.com/OCamlPro/superbol-studio-oss/pull/771)
 - Settings `superbol.cobol.*` given in the `.vscode/settings.json` of a folder in multi-root workspaces, that VS Code ignored [#767](https://github.com/OCamlPro/superbol-studio-oss/pull/767)
 - Sizes and offsets of edited data items (e.g. `PIC ZZ9.99`), and of data items with scaling positions (`P`) in their PICTURE, in hover information [#761](https://github.com/OCamlPro/superbol-studio-oss/pull/761)
 - Handling of program names with dashes by the debugger [#760](https://github.com/OCamlPro/superbol-studio-oss/pull/760) (fix for [issue #757](https://github.com/OCamlPro/superbol-studio-oss/issues/757))

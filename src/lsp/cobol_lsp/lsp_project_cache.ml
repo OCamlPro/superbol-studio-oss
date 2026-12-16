@@ -138,7 +138,10 @@ let store_project ~cache ~quiet (Lsp_project.{ rootdir; _ } as project) =
 
 let save_project ~config (Lsp_project.{ rootdir; _ } as project) =
   let cache = cache_for ~config ~rootdir in
-  store_project ~cache ~quiet:false project;
+  (* Restoring settings other than those of the configuration file would hide
+     its problems. *)
+  if Lsp_project.has_valid_config_file project then
+    store_project ~cache ~quiet:false project;
   (* This is a rare enough operation for this moment to be worth seeing whether
      the cache still fits.  Only here, and not on every document saved: pruning
      walks the whole of it. *)

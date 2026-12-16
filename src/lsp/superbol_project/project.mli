@@ -176,6 +176,14 @@ val set_source_encoding: Cobol_common.Text_encoding.t option -> t -> unit
     directory. *)
 val save_config: ?verbose:bool -> t -> unit
 
+(** [has_outdated_config ~platform project] tells whether the configuration
+    file of [project] has changed since it was last loaded.  May raise
+    [Sys_error]. *)
+val has_outdated_config
+  : platform: Cobol_common.Platform.TYPES.platform
+  -> t
+  -> bool
+
 (** [reload_config ~verbose project] reloads the configuration of [project] from
     its associated TOML file.  Returns [true] when the reloaded configuration
     does not match with the one before the call.  Prints some informative

@@ -61,6 +61,14 @@ val init
 val on_change_workspace_folders
   : Lsp.Types.DidChangeWorkspaceFoldersParams.t -> t -> t
 
+(** [refresh_project_configs registry] reloads the configuration files that
+    changed, appeared, or disappeared since they were last loaded, as well as
+    the settings that could not be applied.  For front-ends other than LSP
+    clients, that do not notify about changed files: it assumes that client
+    settings are given in the configuration of the server. *)
+val refresh_project_configs
+  : t -> t
+
 (** Copybook detection is performed via project configuration (see
     {!Lsp_project.detect_copybook}). *)
 val did_open

@@ -184,6 +184,9 @@ let set_source_encoding encoding { config; _ } =
 let save_config ?verbose { config_filename; config; _ } =
   Project_config.save ?verbose ~config_filename config
 
+let has_outdated_config ~platform { config_filename; config; _ } =
+  Project_config.is_outdated ~platform ~config_filename config
+
 let reload_config ~platform ?verbose { config_filename; config; _ } =
   Project_config.reload ~platform ?verbose ~config_filename config
 

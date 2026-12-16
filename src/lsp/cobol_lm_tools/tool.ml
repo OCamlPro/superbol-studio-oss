@@ -112,6 +112,50 @@ let pp_coverage ~with_editor ppf registry =
 let with_coverage { registry; with_editor; _ } text =
   Fmt.str "%s%a" text (pp_coverage ~with_editor) registry
 
+let pp_settings_problem ~with_editor project ppf
+    LSP.Project.{ problem_origin; problem_fallback; problem_cause } =
+  let pp_origin ppf = function
+    | LSP.Project.Project_file ->
+        Fmt.pf ppf "the settings in %s" LSP.Project.(project.config_filename)
+    | Client_setting key ->
+        Fmt.pf ppf "setting `superbol.cobol.%s` for %s" key
+          LSP.Project.(string_of_rootdir @@ rootdir project)
+  and pp_fallback ppf = function
+    | LSP.Project.Project_file, LSP.Project.Default_settings ->
+        Fmt.pf ppf "default settings instead, including for the dialect, the \
+                    source format, and copybooks"
+    | Project_file, Previous_settings ->
+        Fmt.pf ppf "the last valid ones instead"
+    | Client_setting _, _ ->
+        Fmt.pf ppf "its last valid value, or the default one, instead"
+  in
+  Fmt.pf ppf "Warning: SuperBOL could not apply %a, and uses %a.  Results may \
+              be wrong until the user fixes this%s.  Cause: %s@\n"
+    pp_origin problem_origin pp_fallback (problem_origin, problem_fallback)
+    (match problem_origin with
+     | Client_setting _ when not with_editor ->
+         " (changing the client settings of this MCP server takes a restart)"
+     | Client_setting _ | Project_file ->
+         "")
+    problem_cause
+
+(** Warnings about settings that could not be applied, in the project of the
+    file given as argument, or else in every project. *)
+let settings_warnings { registry; with_editor; _ } args =
+  let projects =
+    match file_uri registry args with
+    | Some uri ->
+        (match LSP.Project.SET.for_ ~uri registry.projects with
+         | project -> [project]
+         | exception Not_found -> [])
+    | None | exception Tool_error _ ->
+        LSP.Project.SET.elements registry.projects
+  in
+  List.concat_map (fun project ->
+      List.map (Fmt.str "%a" (pp_settings_problem ~with_editor project))
+        (LSP.Project.settings_problems_of project)) projects |>
+  String.concat ""
+
 (* --- Documents --- *)
 
 (** The open document at [uri], analyzed.  Documents are looked up by their

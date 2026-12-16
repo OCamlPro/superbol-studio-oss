@@ -42,8 +42,12 @@ let init_temp_project ?(toml = "") () =
   EzFile.write_file toml_file toml;
   projdir
 
+(** To be called before any project is loaded, as a starting server does. *)
+let init_platform () =
+  Cobol_common.Platform.copy ~dst:LSP.Platform.record ~src:platform
+
 let make_server ?(with_semantic_tokens = false) () =
-  Cobol_common.Platform.copy ~dst:LSP.Platform.record ~src:platform;
+  init_platform ();
   LSP.Server.init
     ~params:{ config = { lsp_project_layout = layout;
                          lsp_cache_for = (fun ~rootdir:_ ->
@@ -149,9 +153,6 @@ let expand_caret_with_tabs lines =
   in
   List.rev lines
 
-(* Filenames are spelled as the server spells them (see
-   {!Cobol_lsp.Utils.path_of_uri}): slashified, with lowercase drive letters
-   on Windows. *)
 let normalize_filename filename =
   Cobol_lsp.Utils.path_of_uri @@ Lsp.Uri.of_path @@ Slashifier.slashify filename
 
@@ -187,6 +188,7 @@ let make_lsp_project ?toml () =
     String.concat "\n" lines |>
     print_endline
   in
+  init_platform ();
   (* Force project initialization (so we can flush before the next RPC) *)
   ignore @@ LSP.Project.in_existing_dir projdir ~layout;
   print_newline ();
