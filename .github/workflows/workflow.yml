@@ -17,7 +17,37 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 jobs:
+  # Changes to the changelog alone need no new build: look for the marker
+  # that job `passed` saves when a PR passes, whose key is a hash of all
+  # the other files.  Run the workflow by hand to force a build.
+  unchanged:
+    name: Look for a successful run on the same code
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+      passed: ${{ steps.marker.outputs.cache-hit }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - id: key
+        name: Hash all files but the changelog
+        run: |
+          hash=$(git ls-tree -r --full-tree HEAD | grep -vP '\tCHANGELOG\.md$' | sha256sum | cut -d ' ' -f 1)
+          echo "key=ci-passed-main-$hash" >> "$GITHUB_OUTPUT"
+
+      - id: marker
+        name: Look for the marker
+        uses: actions/cache/restore@v5
+        with:
+          path: .ci-passed
+          key: ${{ steps.key.outputs.key }}
+          lookup-only: true
+
   build:
+    needs: unchanged
+    if: ${{ !cancelled() && needs.unchanged.outputs.passed != 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -312,3 +342,17 @@ jobs:
           path: _opam
           key: ${{ steps.cache-opam.outputs.cache-primary-key }}
         if: ${{ always() && steps.cache-opam.outputs.cache-hit != 'true' && (steps.build-deps.outcome == 'success' || steps.dev-deps.outcome == 'success') }}
+
+  # Skipped when a job it needs fails or is skipped.
+  passed:
+    name: Record the success
+    needs: [unchanged, build]
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - run: date > .ci-passed
+
+      - uses: actions/cache/save@v5
+        with:
+          path: .ci-passed
+          key: ${{ needs.unchanged.outputs.key }}
