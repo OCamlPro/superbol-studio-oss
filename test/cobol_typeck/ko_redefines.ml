@@ -172,3 +172,156 @@ let%expect_test "free-redefines-position-diagnostics-can-be-marshalled" =
     (List.length diags)
     (String.length (Marshal.to_string diags []) > 0);
   [%expect {| diagnostics: 1, marshalled: true |}];;
+
+let options_with_larger_redefines level =
+  let default_options = Prog_parser.options () in
+  { default_options with
+    config =
+      { default_options.config with
+        larger_redefines =
+          Cobol_dialect.Feature.bind ~origin:default_options.config.origin
+            Cobol_config.Options.larger_redefines level } }
+
+let larger_redefines_prog =
+  prog "larger-redefines"
+    ~working_storage:{|
+       01 R.
+         02 A PIC X(12).
+         02 A-SMALL REDEFINES A PIC X(3) OCCURS 2.
+         02 A-LARGE REDEFINES A PIC X(3) OCCURS 5.
+         02 A-LARGER REDEFINES A.
+           03 B PIC X(16).
+         02 A-END PIC X.
+       01 S REDEFINES R PIC X(40).
+       01 T.
+         02 O OCCURS 3.
+           03 C PIC X(2).
+           03 C-LARGE REDEFINES C PIC X(4).
+           03 C-END PIC X.
+         02 O-END PIC X.
+    |}
+
+(* Size and offset of each item, in bytes. *)
+let show_layout ~parser_options prog =
+  let Cobol_typeck.Outputs.{ group; _ } =
+    Prog_typeck.typeck ~parser_options prog |>
+    Cobol_common.Diagnostics.forget_diags
+  in
+  Cobol_unit.Group.iter begin fun { payload = cu; _ } ->
+    List.iter begin fun def ->
+      Pretty.out "@[<h>%a: %d bytes at %d@]@."
+        Fmt.(option Cobol_ptree.pp_qualname) (Cobol_data.Item.def_qualname def)
+        (Cobol_data.Memory.as_bytes @@ Cobol_data.Item.def_size def)
+        (Cobol_data.Memory.as_bytes @@ Cobol_data.Item.def_offset def)
+    end cu.unit_data.data_items.list
+  end group
+
+let%expect_test "larger-redefines-default" =
+  dotest larger_redefines_prog;
+  [%expect {|
+    prog.cob:7.30-7.31:
+       4          01 R.
+       5            02 A PIC X(12).
+       6            02 A-SMALL REDEFINES A PIC X(3) OCCURS 2.
+       7 >          02 A-LARGE REDEFINES A PIC X(3) OCCURS 5.
+    ----                                 ^
+       8            02 A-LARGER REDEFINES A.
+       9              03 B PIC X(16).
+    >> Error: larger REDEFINES used
+
+    prog.cob:8.31-8.32:
+       5            02 A PIC X(12).
+       6            02 A-SMALL REDEFINES A PIC X(3) OCCURS 2.
+       7            02 A-LARGE REDEFINES A PIC X(3) OCCURS 5.
+       8 >          02 A-LARGER REDEFINES A.
+    ----                                  ^
+       9              03 B PIC X(16).
+      10            02 A-END PIC X.
+    >> Error: larger REDEFINES used
+
+    prog.cob:15.32-15.33:
+      12          01 T.
+      13            02 O OCCURS 3.
+      14              03 C PIC X(2).
+      15 >            03 C-LARGE REDEFINES C PIC X(4).
+    ----                                   ^
+      16              03 C-END PIC X.
+      17            02 O-END PIC X.
+    >> Error: larger REDEFINES used |}];;
+
+let%expect_test "larger-redefines-warning" =
+  dotest larger_redefines_prog
+    ~parser_options:(options_with_larger_redefines (Warning ()));
+  [%expect {|
+    prog.cob:7.30-7.31:
+       4          01 R.
+       5            02 A PIC X(12).
+       6            02 A-SMALL REDEFINES A PIC X(3) OCCURS 2.
+       7 >          02 A-LARGE REDEFINES A PIC X(3) OCCURS 5.
+    ----                                 ^
+       8            02 A-LARGER REDEFINES A.
+       9              03 B PIC X(16).
+    >> Warning: larger REDEFINES used
+
+    prog.cob:8.31-8.32:
+       5            02 A PIC X(12).
+       6            02 A-SMALL REDEFINES A PIC X(3) OCCURS 2.
+       7            02 A-LARGE REDEFINES A PIC X(3) OCCURS 5.
+       8 >          02 A-LARGER REDEFINES A.
+    ----                                  ^
+       9              03 B PIC X(16).
+      10            02 A-END PIC X.
+    >> Warning: larger REDEFINES used
+
+    prog.cob:15.32-15.33:
+      12          01 T.
+      13            02 O OCCURS 3.
+      14              03 C PIC X(2).
+      15 >            03 C-LARGE REDEFINES C PIC X(4).
+    ----                                   ^
+      16              03 C-END PIC X.
+      17            02 O-END PIC X.
+    >> Warning: larger REDEFINES used |}];;
+
+let%expect_test "larger-redefines-ok" =
+  dotest larger_redefines_prog
+    ~parser_options:(options_with_larger_redefines (Ok ()));
+  [%expect {||}];;
+
+let%expect_test "larger-redefines-layout-ok" =
+  show_layout larger_redefines_prog
+    ~parser_options:(options_with_larger_redefines (Ok ()));
+  [%expect {|
+    R: 17 bytes at 0
+    A IN R: 12 bytes at 0
+    A-SMALL IN R: 3 bytes at 0
+    A-LARGE IN R: 3 bytes at 0
+    A-LARGER IN R: 16 bytes at 0
+    B IN A-LARGER IN R: 16 bytes at 0
+    A-END IN R: 1 bytes at 16
+    S: 40 bytes at 0
+    T: 16 bytes at 0
+    O IN T: 5 bytes at 0
+    C IN O IN T: 2 bytes at 0
+    C-LARGE IN O IN T: 4 bytes at 0
+    C-END IN O IN T: 1 bytes at 4
+    O-END IN T: 1 bytes at 15 |}];;
+
+let%expect_test "larger-redefines-layout-unsupported" =
+  show_layout larger_redefines_prog
+    ~parser_options:(options_with_larger_redefines Error);
+  [%expect {|
+    R: 13 bytes at 0
+    A IN R: 12 bytes at 0
+    A-SMALL IN R: 3 bytes at 0
+    A-LARGE IN R: 3 bytes at 0
+    A-LARGER IN R: 16 bytes at 0
+    B IN A-LARGER IN R: 16 bytes at 0
+    A-END IN R: 1 bytes at 12
+    S: 40 bytes at 0
+    T: 10 bytes at 0
+    O IN T: 3 bytes at 0
+    C IN O IN T: 2 bytes at 0
+    C-LARGE IN O IN T: 4 bytes at 0
+    C-END IN O IN T: 1 bytes at 2
+    O-END IN T: 1 bytes at 9 |}];;

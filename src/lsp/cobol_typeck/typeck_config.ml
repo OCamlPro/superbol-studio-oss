@@ -17,6 +17,7 @@ type options =
     binary_byteorder: binary_byteorder;
     target_byte_order: byte_order;  (** byte order of the target machine *)
     free_redefines_position: unit Cobol_dialect.Types.binding;
+    larger_redefines: unit Cobol_dialect.Types.binding;
     alphanumeric_comp_x_over_8_chars: unit Cobol_dialect.Types.binding;
   }
 
@@ -32,5 +33,6 @@ let from_cobol_config ~target_byte_order (config: Cobol_config.t) =
     binary_byteorder = config.binary_byteorder;
     target_byte_order;
     free_redefines_position = config.free_redefines_position;
+    larger_redefines = config.larger_redefines;
     alphanumeric_comp_x_over_8_chars = config.alphanumeric_comp_x_over_8_chars;
   }

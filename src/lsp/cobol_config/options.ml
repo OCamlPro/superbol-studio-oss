@@ -511,6 +511,7 @@ let accept_display_extensions: unit feature =
 
 let larger_redefines: unit feature =
   Cobol_dialect.Feature.unit ~name:"larger-redefines"
+    ~short:"larger@ REDEFINES"
     "allow@ larger@ REDEFINES@ items"
 
 let symbolic_constant: unit feature =
