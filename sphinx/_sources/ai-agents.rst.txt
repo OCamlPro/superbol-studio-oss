@@ -71,6 +71,17 @@ of the COBOL programs of the workspace they cover (copybooks being covered
 through the programs that include them), and how to analyze the others, so
 that agents do not conclude from incomplete results.
 
+Problems of a given file are always those of its current contents: the MCP
+server analyzes the file if needed, and in Visual Studio Code the tool fails if
+the file is neither open nor analyzed since its last change.  Copybooks are only
+checked as part of the analyzed programs that include them.
+
+When some settings cannot be applied (e.g. the configuration of the dialect is
+not found, or :file:`superbol.toml` is invalid), SuperBOL uses other settings
+instead.  The outputs of the tools then start with a warning that tells why, as
+results may be wrong.  The MCP server reloads :file:`superbol.toml` whenever it
+changes; only changes to its own options take a restart.
+
 In a workspace that has no :file:`superbol.toml` file, give
 :code:`superbol-free cache analyze` the root directory of the workspace with
 :code:`--project-root`: otherwise, it considers the directory of each file as
