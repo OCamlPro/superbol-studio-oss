@@ -105,6 +105,7 @@
           "markdownDescription": "Default COBOL dialect; `default` is equivalent to `gnucobol`. The available dialects are `default`, `gnucobol`, `cobol85`, `cobol2002`, `cobol2014`, `acu`, `acu-strict`, `bs2000`, `bs2000-strict`, `gcos`, `gcos-strict`, `ibm`, `ibm-strict`, `mf`, `mf-strict`, `mvs`, `mvs-strict`, `realia`, `realia-strict`, `rm`, `rm-strict`, `xopen`. The `-strict` version of a dialect permits using reserved words from all other dialects as custom COBOL words, as the non-strict version also reserve these words. You may also specify an absolute path to a custom GnuCOBOL dialect configuration file (see `cobc`'s `-conf` option).\n\n*(May be overriden in project-specific `superbol.toml` files)*.",
           "type": "string",
           "default": "default",
+          "scope": "resource",
           "order": 1
         },
         "superbol.cobol.sourceFormat": {
@@ -112,6 +113,7 @@
           "markdownDescription": "Default source reference-format.\n\n*(May be overriden in project-specific `superbol.toml` files)*.",
           "type": "string",
           "default": "auto",
+          "scope": "resource",
           "items": "string",
           "enum": [
             "auto",
@@ -132,6 +134,7 @@
           "markdownDescription": "Per-extension source reference-format overrides. Each entry maps a file extension (without dot, e.g. `cbl`, `cob`) to a source format, taking precedence over the global `#superbol.cobol.sourceFormat#` setting.\n\n*(May be overriden in project-specific `superbol.toml` files)*.",
           "type": "object",
           "default": {},
+          "scope": "resource",
           "order": 3,
           "additionalProperties": {
             "type": "string",
@@ -158,6 +161,7 @@
               "dir": "."
             }
           ],
+          "scope": "resource",
           "items": {
             "type": "object",
             "required": [
@@ -183,6 +187,7 @@
             "cbl",
             "cob"
           ],
+          "scope": "resource",
           "items": "string",
           "order": 5
         },
@@ -195,6 +200,7 @@
             "_opam",
             "node_modules"
           ],
+          "scope": "resource",
           "items": "string",
           "order": 6
         },
@@ -203,6 +209,7 @@
           "markdownDescription": "Treat lines with an asterisk (`*`) in the first column as comments in `fixed`, `cobol85`, and `variable` source formats (like GnuCOBOL's `-fmfcomment`).\n\n*(May be overriden in project-specific `superbol.toml` files)*.",
           "type": "boolean",
           "default": false,
+          "scope": "resource",
           "order": 7
         },
         "superbol.cobcPath": {

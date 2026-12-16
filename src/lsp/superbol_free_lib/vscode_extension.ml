@@ -338,6 +338,7 @@ let configuration =
        configurations.  *)
 
     Manifest.PROPERTY.string "superbol.cobol.dialect"
+      ~scope:"resource"
       ~markdownDescription:
         (with_superbol_toml_note
          @@ Pretty.to_string "Default COBOL dialect; `default` is equivalent to `gnucobol`. \
@@ -353,6 +354,7 @@ let configuration =
       ~order:1;
 
     Manifest.PROPERTY.enum "superbol.cobol.sourceFormat"
+      ~scope:"resource"
       ~title:"Source Reference-format"
       ~markdownDescription:
         (with_superbol_toml_note "Default source reference-format.")
@@ -361,6 +363,7 @@ let configuration =
       ~order:2;
 
     Manifest.property "superbol.cobol.sourceFormatByExtension"
+      ~scope:"resource"
       ~title:"Source Format by File Extension"
       ~type_:(`String "object")
       ~additionalProperties:(`O [
@@ -378,6 +381,7 @@ let configuration =
       ~order:3;
 
     Manifest.PROPERTY.array "superbol.cobol.copybooks"
+      ~scope:"resource"
       ~title:"Copybook Paths"
       ~items:(`O [
           "type", `String "object";
@@ -403,6 +407,7 @@ let configuration =
       ~order:4;
 
     Manifest.PROPERTY.strings "superbol.cobol.copyexts"
+      ~scope:"resource"
       ~markdownDescription:
         (with_superbol_toml_note
            "File extensions for copybook resolution")
@@ -410,6 +415,7 @@ let configuration =
       ~order:5;
 
     Manifest.PROPERTY.strings "superbol.cobol.excludeDirs"
+      ~scope:"resource"
       ~title:"Excluded Directories"
       ~markdownDescription:
         (with_superbol_toml_note
@@ -424,6 +430,7 @@ let configuration =
       ~order:6;
 
     Manifest.PROPERTY.bool "superbol.cobol.mfComment"
+      ~scope:"resource"
       ~title:"Micro Focus-style Comment Lines"
       ~markdownDescription:
         (with_superbol_toml_note
