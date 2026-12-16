@@ -2330,7 +2330,7 @@ let%expect_test "hover-redefines-sizes" =
     |cobol};
   end_with_postproc [%expect.output];
   [%expect {|
-    {"params":{"diagnostics":[{"message":"Redefinition of item with OCCURS clause TAB IN S","range":{"end":{"character":40,"line":12},"start":{"character":10,"line":12}},"severity":2}],"uri":"file://__rootdir__/prog.cob"},"method":"textDocument/publishDiagnostics","jsonrpc":"2.0"}
+    {"params":{"diagnostics":[{"message":"Redefinition of item with OCCURS clause TAB IN S","range":{"end":{"character":40,"line":12},"start":{"character":10,"line":12}},"severity":2},{"message":"larger REDEFINES used","range":{"end":{"character":30,"line":12},"start":{"character":27,"line":12}},"severity":1},{"message":"larger REDEFINES used","range":{"end":{"character":26,"line":8},"start":{"character":25,"line":8}},"severity":1}],"uri":"file://__rootdir__/prog.cob"},"method":"textDocument/publishDiagnostics","jsonrpc":"2.0"}
     (line 6, character 13):
     __rootdir__/prog.cob:7.13-7.14:
        4           DATA DIVISION.
@@ -2454,3 +2454,181 @@ let%expect_test "hover-redefines-sizes" =
     - Redefines: `TAB IN S`
     - 8 bytes at position 8 in `S`
     - 2 bytes larger than the redefined item ⚠️ |}];;;;
+
+(** Makes a project whose dialect supports larger REDEFINES.  Its configuration
+    file leaves every other option to its default value. *)
+let make_larger_redefines_project () =
+  let { projdir; _ } as test_project, server = make_lsp_project () in
+  let conf = Filename.concat projdir "larger-redefines.conf" in
+  Ez_file.V1.EzFile.write_file conf
+    "name: \"default\"\nreserved-words: default\nlarger-redefines: ok\n";
+  ignore @@
+  LSP.Project.update_project_config ["dialect", `String conf] @@
+  LSP.Project.in_existing_dir projdir
+    ~layout:Superbol_project.Layout.default;
+  test_project, server
+
+let%expect_test "hover-larger-redefines-in-group" =
+  let { projdir; end_with_postproc }, server =
+    make_larger_redefines_project () in
+  ignore [%expect.output];     (* warnings about options missing in the file *)
+  print_hovered server ~projdir @@ extract_position_markers {cobol|
+        IDENTIFICATION DIVISION.
+        PROGRAM-ID. prog.
+        DATA DIVISION.
+        WORKING-STORAGE SECTION.
+        01 _|_S.
+          05 _|_G.
+            10 A PIC X(4).
+            10 B REDEFINES A PIC X(6).
+            10 C REDEFINES A PIC X(3) OCCURS 3.
+            10 _|_D PIC X(2).
+          05 _|_E PIC X(3).
+        PROCEDURE DIVISION.
+            STOP RUN.
+    |cobol};
+  end_with_postproc [%expect.output];
+  [%expect {|
+    {"params":{"diagnostics":[],"uri":"file://__rootdir__/prog.cob"},"method":"textDocument/publishDiagnostics","jsonrpc":"2.0"}
+    (line 5, character 11):
+    __rootdir__/prog.cob:6.11-6.12:
+       3           PROGRAM-ID. prog.
+       4           DATA DIVISION.
+       5           WORKING-STORAGE SECTION.
+       6 >         01 S.
+    ----              ^
+       7             05 G.
+       8               10 A PIC X(4).
+    ```cobol
+    S
+    ```
+    Group of 2 subfields
+    - 14 bytes
+    (line 6, character 13):
+    __rootdir__/prog.cob:7.13-7.14:
+       4           DATA DIVISION.
+       5           WORKING-STORAGE SECTION.
+       6           01 S.
+       7 >           05 G.
+    ----                ^
+       8               10 A PIC X(4).
+       9               10 B REDEFINES A PIC X(6).
+    ```cobol
+    G IN S
+    ```
+    Group of 2 subfields
+    - 11 bytes at position 1 in `S`
+    (line 10, character 15):
+    __rootdir__/prog.cob:11.15-11.16:
+       8               10 A PIC X(4).
+       9               10 B REDEFINES A PIC X(6).
+      10               10 C REDEFINES A PIC X(3) OCCURS 3.
+      11 >             10 D PIC X(2).
+    ----                  ^
+      12             05 E PIC X(3).
+      13           PROCEDURE DIVISION.
+    ```cobol
+    D IN G IN S
+    ```
+    ```cobol
+    PIC XX USAGE DISPLAY
+    ```
+    - 2 bytes at position 10 in `S`
+    (line 11, character 13):
+    __rootdir__/prog.cob:12.13-12.14:
+       9               10 B REDEFINES A PIC X(6).
+      10               10 C REDEFINES A PIC X(3) OCCURS 3.
+      11               10 D PIC X(2).
+      12 >           05 E PIC X(3).
+    ----                ^
+      13           PROCEDURE DIVISION.
+      14               STOP RUN.
+    ```cobol
+    E IN S
+    ```
+    ```cobol
+    PIC XXX USAGE DISPLAY
+    ```
+    - 3 bytes at position 12 in `S` |}];;
+
+let%expect_test "hover-larger-redefines-in-table" =
+  let { projdir; end_with_postproc }, server =
+    make_larger_redefines_project () in
+  ignore [%expect.output];     (* warnings about options missing in the file *)
+  print_hovered server ~projdir @@ extract_position_markers {cobol|
+        IDENTIFICATION DIVISION.
+        PROGRAM-ID. prog.
+        DATA DIVISION.
+        WORKING-STORAGE SECTION.
+        01 _|_S.
+          05 _|_TAB OCCURS 3.
+            10 A PIC X(2).
+            10 B REDEFINES A PIC X(4).
+            10 _|_C PIC X.
+          05 _|_D PIC X.
+        PROCEDURE DIVISION.
+            STOP RUN.
+    |cobol};
+  end_with_postproc [%expect.output];
+  [%expect {|
+    {"params":{"diagnostics":[],"uri":"file://__rootdir__/prog.cob"},"method":"textDocument/publishDiagnostics","jsonrpc":"2.0"}
+    (line 5, character 11):
+    __rootdir__/prog.cob:6.11-6.12:
+       3           PROGRAM-ID. prog.
+       4           DATA DIVISION.
+       5           WORKING-STORAGE SECTION.
+       6 >         01 S.
+    ----              ^
+       7             05 TAB OCCURS 3.
+       8               10 A PIC X(2).
+    ```cobol
+    S
+    ```
+    Group of 2 subfields
+    - 16 bytes
+    (line 6, character 13):
+    __rootdir__/prog.cob:7.13-7.16:
+       4           DATA DIVISION.
+       5           WORKING-STORAGE SECTION.
+       6           01 S.
+       7 >           05 TAB OCCURS 3.
+    ----                ^^^
+       8               10 A PIC X(2).
+       9               10 B REDEFINES A PIC X(4).
+    ```cobol
+    TAB IN S
+    ```
+    Group of 2 subfields
+    - 5 bytes per occurrence, in table of 3×5 (=15) bytes at position 1 in `S`
+    (line 9, character 15):
+    __rootdir__/prog.cob:10.15-10.16:
+       7             05 TAB OCCURS 3.
+       8               10 A PIC X(2).
+       9               10 B REDEFINES A PIC X(4).
+      10 >             10 C PIC X.
+    ----                  ^
+      11             05 D PIC X.
+      12           PROCEDURE DIVISION.
+    ```cobol
+    C IN TAB IN S
+    ```
+    ```cobol
+    PIC X USAGE DISPLAY
+    ```
+    - 1 byte per occurrence, in table of 3 bytes at position 5 in `S`
+    (line 10, character 13):
+    __rootdir__/prog.cob:11.13-11.14:
+       8               10 A PIC X(2).
+       9               10 B REDEFINES A PIC X(4).
+      10               10 C PIC X.
+      11 >           05 D PIC X.
+    ----                ^
+      12           PROCEDURE DIVISION.
+      13               STOP RUN.
+    ```cobol
+    D IN S
+    ```
+    ```cobol
+    PIC X USAGE DISPLAY
+    ```
+    - 1 byte at position 16 in `S` |}];;

@@ -292,13 +292,47 @@ let commit_record acc ~renamings (record_item: item_definition with_loc) =
                     data_records = record :: acc.definitions.data_records } }
 
 
+(** Reports the redefinitions of [def] that are larger than [def] itself, when
+    the dialect does not fully support them.  Returns the number of bits to add
+    after [def] in its group, so that the largest supported redefinition fits.
+    [def] must be below level 01. *)
+let verify_larger_redefinitions def acc =
+  let max_bits item =
+    try Some (Cobol_data.Memory.as_bits @@ Cobol_data.Item.size_max item)
+    with Cobol_data.Memory.NOT_SCALAR _ -> None
+  in
+  let def_bits = max_bits ~&def in
+  LIST.fold_left begin fun (acc, extra_bits) redef ->
+    match max_bits ~&redef, def_bits with
+    | Some redef_bits, Some def_bits when redef_bits > def_bits ->
+        let loc = match Cobol_data.Item.redefines ~&redef with
+          | Some redefined_name -> ~@redefined_name
+          | None -> ~@redef
+        in
+        let supported, diags =
+          Typeck_clauses.check_feature acc.diags ~loc
+            acc.data_config.typeck_options.larger_redefines
+        in
+        { acc with diags },
+        if supported
+        then Int.max extra_bits (redef_bits - def_bits)
+        else extra_bits
+    | _ ->
+        acc, extra_bits
+  end (acc, 0) (Cobol_data.Item.redefinitions ~&def)
+
+
 let commit_item_definition ~renamings def acc =
   match acc.item_stack with
   | [] ->
       commit_record acc ~renamings def
   | { item_loc; item_size; item_size_max; _ } as top_item :: item_stack ->
-      let size     = Cobol_data.Item.size     ~&def
-      and size_max = Cobol_data.Item.size_max ~&def in
+      let acc, extra_bits = verify_larger_redefinitions def acc in
+      let extra = Cobol_data.Memory.(mult_int bit_size) extra_bits in
+      let size
+        = Cobol_data.Memory.add (Cobol_data.Item.size ~&def) extra
+      and size_max
+        = Cobol_data.Memory.add (Cobol_data.Item.size_max ~&def) extra in
       let top_item =
         { top_item with
           item_loc = Cobol_common.Srcloc.concat item_loc ~@def;

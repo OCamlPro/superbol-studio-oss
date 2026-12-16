@@ -74,11 +74,18 @@ let clause_warn acc warn =
 let clause_diagnostic acc diag =
   { acc with data_clause_diags = diag :: acc.data_clause_diags }
 
+(** Also tells whether the dialect supports the feature. *)
+let check_feature diags ~loc binding =
+  let support, diag =
+    Cobol_dialect.(Diagnostics.decompose @@ Feature.verify ~loc binding) in
+  Option.is_some support,
+  match diag with
+  | None -> diags
+  | Some `Error u -> Dialect_feature_error u :: diags
+  | Some `Warning u -> Dialect_feature_warning u :: diags
+
 let feature_diagnostics diags ~loc binding =
-  match Cobol_dialect.(Diagnostics.decompose @@ Feature.verify ~loc binding) with
-  | _, None -> diags
-  | _, Some `Error u -> Dialect_feature_error u :: diags
-  | _, Some `Warning u -> Dialect_feature_warning u :: diags
+  snd @@ check_feature diags ~loc binding
 
 let verify_feature acc ~loc binding =
   { acc with
