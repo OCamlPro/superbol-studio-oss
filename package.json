@@ -621,7 +621,7 @@
       {
         "name": "superbol_cobol_find_symbol",
         "displayName": "Find COBOL Symbol",
-        "modelDescription": "Search the COBOL symbols of the workspace by name: programs, sections, paragraphs, data items, condition-names (level 88), and constants.  Returns, best matches first, the kind of each symbol, its name, its enclosing program or section, and its file and 1-based line range.  Use it to find which file defines a program or paragraph, e.g. the target of a CALL or PERFORM, instead of searching files.  Matching ignores case and treats `-` and `_` alike, and the letters of the query only need to appear in order (e.g. `CALCTX` matches `CALC-TAX`).  Only files that are open or that SuperBOL has already analyzed are searched.",
+        "modelDescription": "Search the COBOL symbols of the workspace by name: programs, sections, paragraphs, data items, condition-names (level 88), and constants.  Returns, best matches first, the kind of each symbol, its name, its enclosing program or section, and its file and 1-based line range.  Use it to find which file defines a program or paragraph, e.g. the target of a CALL or PERFORM, instead of searching files.  Matching ignores case and treats `-` and `_` alike, and the letters of the query only need to appear in order (e.g. `CALCTX` matches `CALC-TAX`).  Only files that are open or that SuperBOL has already analyzed are searched; the output tells how many of the programs of the workspace that is.",
         "userDescription": "Find COBOL programs, sections, paragraphs, and data items by name, across the workspace.",
         "toolReferenceName": "cobolSymbol",
         "canBeReferencedInPrompt": true,
@@ -650,7 +650,7 @@
       {
         "name": "superbol_cobol_diagnostics",
         "displayName": "COBOL Problems",
-        "modelDescription": "List the errors and warnings that the SuperBOL language server reports on COBOL source files (syntax errors, unknown or ambiguous names, invalid clauses, missing copybooks, ...), with their 1-based line and column.  Use it after editing COBOL code to check that it is still valid, or to find what to fix.  Without a file, it lists the problems of every COBOL file of the workspace that SuperBOL has analyzed.",
+        "modelDescription": "List the errors and warnings that the SuperBOL language server reports on COBOL source files (syntax errors, unknown or ambiguous names, invalid clauses, missing copybooks, ...), with their 1-based line and column.  Use it after editing COBOL code to check that it is still valid, or to find what to fix.  Without a file, it lists the problems of every COBOL file of the workspace that SuperBOL has analyzed, and tells how many of the programs of the workspace that is.",
         "userDescription": "Errors and warnings that SuperBOL reports on COBOL files.",
         "toolReferenceName": "cobolProblems",
         "canBeReferencedInPrompt": true,

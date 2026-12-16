@@ -211,3 +211,28 @@ let%expect_test "the project configuration replaces directories excluded by \
     built-prog (2) in built.cbl:2
     kept-prog (2) in kept.cbl:2 |}];
   cleanup projdir;;
+
+let%expect_test "changing the project configuration drops memoized symbols" =
+  let projdir = make_project () in
+  let configure server toml =
+    let path = write ~projdir layout.project_config_filename toml in
+    LSP.Server.on_watched_file_changes
+      [Lsp.Types.FileEvent.create ~type_:Changed ~uri:(Lsp.Uri.of_path path)]
+      server
+  in
+  ignore (open_doc (server ()) ~projdir ("sub" // "other.cbl"));
+  let server = open_doc (server ()) ~projdir "prog.cob" in
+  ignore [%expect.output];
+  query server "print";
+  [%expect {| PRINT-CUSTOMERS (12, in OTHER) in other.cbl:5 |}];
+  (* The file was not analyzed with this configuration... *)
+  let server = configure server "[cobol]\nmf-comment = true\n" in
+  ignore [%expect.output];
+  query server "print";
+  [%expect {| |}];
+  (* ... but it was with the initial one. *)
+  let server = configure server "" in
+  ignore [%expect.output];
+  query server "print";
+  [%expect {| PRINT-CUSTOMERS (12, in OTHER) in other.cbl:5 |}];
+  cleanup projdir;;

@@ -35,11 +35,13 @@ type result =
   }
 
 (** What tools work with.  [opened] are the documents the tool opened, to be
-    closed once it is done. *)
+    closed once it is done.  [with_editor] tells whether the tool runs for an
+    editor, which bears on the advice given to the language model. *)
 type env =
   {
     mutable registry: Cobol_lsp.Server.t;
     open_files: bool;
+    with_editor: bool;
     mutable opened: Lsp.Uri.t list;
   }
 

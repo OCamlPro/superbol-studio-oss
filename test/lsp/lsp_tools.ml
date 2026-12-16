@@ -58,9 +58,9 @@ let broken = {cobol|
 
 (** Calls the tool [name] with [arguments], and prints its result; gives the
     resulting server. *)
-let call ?extensions ?open_files server name arguments =
+let call ?extensions ?open_files ?with_editor server name arguments =
   let TOOLS.Types.{ text; is_error }, server =
-    TOOLS.call ?extensions ?open_files server ~name ~arguments in
+    TOOLS.call ?extensions ?open_files ?with_editor server ~name ~arguments in
   Printf.printf "### %s%s\n%s\n" name (if is_error then " (error)" else "") text;
   server
 
@@ -119,10 +119,12 @@ let%expect_test "tools on open documents" =
     data item WS-COUNT (in PAYROLL): payroll.cob [L10]
     condition-name WS-OK (in PAYROLL): payroll.cob [L9]
     ... more matches omitted; refine the query, or raise `limit`.
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them).
     ### superbol_cobol_diagnostics
     SuperBOL reports 1 error and 0 warnings in the workspace (lines and columns are 1-based):
     broken.cob:6:20: error: Invalid syntax
     broken.cob:6:20: hint: Missing <picture character string> .
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them).
     ### superbol_cobol_diagnostics
     SuperBOL reports no problems in payroll.cob.
     {"params":{"message":"Getting configuration for project of file://__rootdir__/payroll.cob","type":3},"method":"window/logMessage","jsonrpc":"2.0"}
@@ -173,6 +175,56 @@ let%expect_test "tools on documents that are not open" =
     payroll.cob is not open in the editor.
     ### superbol_cobol_outline (error)
     There is no file __rootdir__/missing.cob. |}]
+
+let%expect_test "coverage of the workspace" =
+  (* With a cache, unlike [make_lsp_project]. *)
+  let projdir = Superbol_testutils.Tempdir.make_n_enter "superbol-tools" in
+  let write = Lsp_caching.write ~projdir in
+  ignore (write Lsp_caching.layout.project_config_filename "");
+  ignore (write "payroll.cob" prog);
+  ignore (write "broken.cob" broken);
+  ignore (write "rec.cpy" "       01 REC PIC X.\n");
+  (* Only one of the programs is open, and none has been analyzed before. *)
+  let server = Lsp_caching.(open_doc (server ()) ~projdir "payroll.cob") in
+  let call ?open_files ?with_editor server name arguments =
+    ignore [%expect.output];
+    call ?open_files ?with_editor server name arguments
+  in
+  let server = call server "superbol_cobol_find_symbol"
+      ["query", `String "payroll"] in
+  [%expect {|
+    ### superbol_cobol_find_symbol
+    Symbols matching "payroll", best matches first (lines are 1-based):
+    program PAYROLL: payroll.cob [L2-27]
+    Covers only 1 of the 2 COBOL programs of the workspace (copybooks are covered through the programs that include them): the others have not been analyzed yet, so results may be incomplete.  The user can analyze them with the VS Code command `SuperBOL: Analyze Every COBOL File in the Workspace`. |}];
+  let server = call ~with_editor:false server "superbol_cobol_find_symbol"
+      ["query", `String "nope"] in
+  [%expect {|
+    ### superbol_cobol_find_symbol
+    No symbol matches "nope".
+    Covers only 1 of the 2 COBOL programs of the workspace (copybooks are covered through the programs that include them): the others have not been analyzed yet, so results may be incomplete.  Running `superbol-free cache analyze --project-root . --walk-project` from the root directory of the workspace analyzes them (it may take a while on a large workspace); give it the same `--client-settings`, `--encoding` and `--storage-directory` options as this MCP server, if any. |}];
+  let server = call ~with_editor:false server "superbol_cobol_diagnostics" [] in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports no problems in the workspace.
+    Covers only 1 of the 2 COBOL programs of the workspace (copybooks are covered through the programs that include them): the others have not been analyzed yet, so results may be incomplete.  Running `superbol-free cache analyze --project-root . --walk-project` from the root directory of the workspace analyzes them (it may take a while on a large workspace); give it the same `--client-settings`, `--encoding` and `--storage-directory` options as this MCP server, if any. |}];
+  (* No coverage for a single file. *)
+  let server = call server "superbol_cobol_diagnostics"
+      [file projdir "payroll.cob"] in
+  [%expect {|
+    ### superbol_cobol_diagnostics
+    SuperBOL reports no problems in payroll.cob. |}];
+  (* A tool that opens the other program analyzes it, which completes the
+     coverage once it is closed again. *)
+  let server = call ~open_files:true server "superbol_cobol_outline"
+      [file projdir "broken.cob"; "maxDepth", `Int 1] in
+  let _server = call server "superbol_cobol_find_symbol"
+      ["query", `String "broken"] in
+  [%expect {|
+    ### superbol_cobol_find_symbol
+    Symbols matching "broken", best matches first (lines are 1-based):
+    program BROKEN: broken.cob [L2-8]
+    Covers all 2 COBOL programs of the workspace (copybooks are covered through the programs that include them). |}]
 
 let%expect_test "definitions without editor" =
   List.iter begin fun TOOLS.Types.{ name; input_schema; _ } ->

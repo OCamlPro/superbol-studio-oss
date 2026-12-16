@@ -131,6 +131,14 @@ val decode_source
   -> string
   -> string
 
+(** [read_source ~platform project filename] reads [filename] from disk, and
+    decodes it with {!decode_source}.  May raise [Sys_error]. *)
+val read_source
+  : platform: Cobol_common.Platform.TYPES.platform
+  -> t
+  -> string
+  -> string
+
 (** {1 Cached representation} *)
 
 type cached
@@ -151,6 +159,13 @@ val of_cache
 (** {1 Project configuration} *)
 
 val config: t -> Project_config.t
+
+(** [set_source_encoding encoding project] records the [encoding] that
+    {!decode_source} uses by default for files of [project] ([None] to leave
+    them as they are).  An LSP server sets it to the encoding its client uses,
+    so that cache keys of files read from disk agree with those of the documents
+    the client sends. *)
+val set_source_encoding: Cobol_common.Text_encoding.t option -> t -> unit
 
 (** [save_config ~verbose project] dumps the current configuration of [project]
     into a TOML file.  Prints some informative message on [stderr] if [verbose]

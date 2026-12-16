@@ -3,6 +3,7 @@
 ## [_] Next release
 
 ### Added
+- Count of the COBOL programs of the workspace that the symbol search (`#cobolSymbol`) and problems (`#cobolProblems`) tools for AI agents cover, so that agents can tell when results may be incomplete because some files have not been analyzed yet [#768](https://github.com/OCamlPro/superbol-studio-oss/pull/768)
 - Tools for AI agents in VS Code (e.g. Copilot in agent mode): outline of COBOL programs (`#cobolOutline`), symbol search (`#cobolSymbol`), problems (`#cobolProblems`), and project settings (`#cobolSettings`) [#763](https://github.com/OCamlPro/superbol-studio-oss/pull/763)
 - Proposal of a file name based on the `PROGRAM-ID` when saving an untitled COBOL document [#747](https://github.com/OCamlPro/superbol-studio-oss/pull/747)
 - Support for comment toggling, sensitive to source format [#746](https://github.com/OCamlPro/superbol-studio-oss/pull/746)
