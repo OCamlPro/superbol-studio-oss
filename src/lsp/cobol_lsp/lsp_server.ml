@@ -17,6 +17,7 @@ open Lsp_types
 
 module DIAGS = Cobol_common.Diagnostics
 module CACHED_DIAGS = Superbol_project.Cached_diagnostics
+module CACHE_QUERIES = Superbol_project.Cache_queries
 module IMap = Map.Make (Int)
 
 module TYPES = struct
@@ -364,8 +365,8 @@ let save_project_caches { params; docs; _ } =
     not request them from a client. *)
 let use_preset_client_config_for ~project registry =
   let config = registry.params.config in
-  Option.iter (fun enc -> Lsp_project_cache.set_file_encoding project (Some enc))
-    config.client_file_encoding;
+  if Option.is_some config.client_file_encoding then
+    Superbol_project.set_source_encoding config.client_file_encoding project;
   begin match config.client_cobol_settings with
     | Some assoc when not (Sys.file_exists project.Lsp_project.config_filename) ->
         ignore (Lsp_project.update_project_config assoc project)
@@ -496,18 +497,20 @@ let file_encoding_in_client_config (configs: Yojson.Safe.t list) =
       None
 
 let use_file_encoding_for ~project configs =
-  Lsp_project_cache.set_file_encoding project @@
-  match file_encoding_in_client_config configs with
-  | None ->
-      None
-  | Some name ->
-      match Cobol_common.Text_encoding.of_name name with
-      | Ok encoding ->
-          Some encoding
-      | Error msg ->
-          Lsp_io.log_warn "%s;@ files@ that@ are@ not@ open@ are@ read@ as@ \
-                           they@ are" msg;
-          None
+  let encoding =
+    match file_encoding_in_client_config configs with
+    | None ->
+        None
+    | Some name ->
+        match Cobol_common.Text_encoding.of_name name with
+        | Ok encoding ->
+            Some encoding
+        | Error msg ->
+            Lsp_io.log_warn "%s;@ files@ that@ are@ not@ open@ are@ read@ as@ \
+                             they@ are" msg;
+            None
+  in
+  Superbol_project.set_source_encoding encoding project
 
 let client_config_items ~project sections =
   let scopeUri = Lsp.Uri.to_string @@ Lsp_project.rooturi project in
@@ -995,7 +998,9 @@ let open_from_disk ~uri registry =
   let filename = Lsp_utils.path_of_uri uri in
   let text =
     match Lsp_project.SET.for_ ~uri registry.projects with
-    | project -> Lsp_project_cache.read_source_file project filename
+    | project ->
+        Superbol_project.read_source ~platform:Lsp_platform.record project
+          filename
     | exception Not_found -> Lsp_platform.record.read_text_file filename
   in
   did_open { textDocument = TextDocumentItem.create ~uri ~languageId:"cobol"
@@ -1038,6 +1043,29 @@ let workspace_symbols ({ projects; docs; params; _ } as registry) ~query ~limit 
   in
   Lsp_workspace_symbols.search ~query ~limit @@
   Seq.append (List.to_seq open_docs) cached_docs
+
+
+let workspace_coverage ({ projects; docs; params; _ } as registry) =
+  (* Open documents count as analyzed, unless they are copybooks. *)
+  let open_programs =
+    URIMap.fold begin fun _ doc n ->
+      match Lsp_document.checked doc with
+      | _ -> n + 1
+      | exception Lsp_document.Unparseable _ -> n + 1
+      | exception Lsp_document.Copybook _ -> n
+    end docs 0
+  in
+  Lsp_project.SET.fold begin fun project acc ->
+    match
+      acc,
+      Lsp_project_cache.coverage project ~params ~except:(is_open_file registry)
+    with
+    | Some acc, Some c ->
+        Some CACHE_QUERIES.{ programs = acc.programs + c.programs;
+                             analyzed = acc.analyzed + c.analyzed }
+    | _ -> None
+  end projects @@
+  Some CACHE_QUERIES.{ programs = open_programs; analyzed = open_programs }
 
 
 (** {2 Miscellaneous} *)

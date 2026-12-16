@@ -83,13 +83,27 @@ val load_document
     (absolute) name satisfies [except] (typically, open documents).  Files are
     never analyzed: those whose symbols are not cached are left out.
 
-    Results are memoized per file, until the file changes on disk or [project]
-    is replaced: changes to copybooks alone go unnoticed until then. *)
+    Results are memoized per file, until the file changes on disk or the
+    configuration of [project] changes: changes to copybooks alone go unnoticed
+    until then. *)
 val workspace_symbols
   : params: params
   -> except: (string -> bool)
   -> Lsp_project.t
   -> (Lsp.Uri.t * Lsp_workspace_symbols.t) Seq.t
+
+(** {2 Coverage} *)
+
+(** [coverage ~params ~except project] counts the source files of [project]
+    that are not copybooks, and those of them whose symbols are held in its
+    cache (see {!workspace_symbols}), except for files whose (absolute) name
+    satisfies [except].  Gives [None] if the configuration of [project] is
+    invalid.  Shares its memoization with {!workspace_symbols}. *)
+val coverage
+  : params: params
+  -> except: (string -> bool)
+  -> Lsp_project.t
+  -> Superbol_project.Cache_queries.coverage option
 
 (** {2 Diagnostics} *)
 
@@ -102,25 +116,3 @@ val cached_diagnostics
   -> Lsp_project.t
   -> string list
   -> (string * Superbol_project.Cached_diagnostics.t option) list
-
-(** {2 Documents that are not open} *)
-
-(** [read_source_file project filename] reads [filename] from disk, decoded as
-    the client would send it (see {!set_file_encoding}).  May raise
-    [Sys_error]. *)
-val read_source_file
-  : Lsp_project.t
-  -> string
-  -> string
-
-(** {2 Encoding of files} *)
-
-(** [set_file_encoding project encoding] records the encoding the client decodes
-    the files of [project] with ([None] if it sends them as they are).  The
-    files that {!workspace_symbols} and {!cached_diagnostics} read from disk are
-    decoded with it, so that their keys agree with those of the documents the
-    client sends. *)
-val set_file_encoding
-  : Lsp_project.t
-  -> Cobol_common.Text_encoding.t option
-  -> unit

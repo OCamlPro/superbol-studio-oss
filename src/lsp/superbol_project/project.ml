@@ -174,6 +174,13 @@ let decode_source ?encoding { config = { source_encoding; _ }; _ } contents =
   | None, None -> contents
   | Some enc, _ | None, Some enc -> Cobol_common.Text_encoding.decode enc contents
 
+let read_source ~(platform: Cobol_common.Platform.TYPES.platform) project
+    filename =
+  decode_source project @@ platform.read_text_file filename
+
+let set_source_encoding encoding { config; _ } =
+  config.source_encoding <- encoding
+
 let save_config ?verbose { config_filename; config; _ } =
   Project_config.save ?verbose ~config_filename config
 

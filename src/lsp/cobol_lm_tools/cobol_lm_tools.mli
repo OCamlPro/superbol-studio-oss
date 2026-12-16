@@ -41,14 +41,16 @@ val definitions
   -> unit
   -> tool list
 
-(** [call ?extensions ?open_files registry ~name ~arguments] runs the tool
-    [name] with [arguments], and gives the resulting server, which may have
-    loaded projects.  Tools that work on a file need it to be open, unless
+(** [call ?extensions ?open_files ?with_editor registry ~name ~arguments] runs
+    the tool [name] with [arguments], and gives the resulting server, which may
+    have loaded projects.  Tools that work on a file need it to be open, unless
     [open_files] holds (default [false]): they then open it from disk, and
-    close it once done. *)
+    close it once done.  [with_editor] (default [true]) is as in
+    {!definitions}, and also bears on the advice outputs give. *)
 val call
   : ?extensions: extensions
   -> ?open_files: bool
+  -> ?with_editor: bool
   -> Cobol_lsp.Server.t
   -> name: string
   -> arguments: (string * Yojson.Safe.t) list

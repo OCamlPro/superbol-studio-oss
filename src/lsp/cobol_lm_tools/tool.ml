@@ -83,6 +83,35 @@ let max_output_lines = 2000
 
 let plural n word = if n = 1 then word else word ^ "s"
 
+(** [pp_coverage ~with_editor ppf registry] tells how many of the COBOL
+    programs of the workspace the results of cross-file tools cover, and how to
+    analyze the others, if any. *)
+let pp_coverage ~with_editor ppf registry =
+  match LSP.Server.workspace_coverage registry with
+  | None | Some { programs = 0; _ } ->
+      ()
+  | Some { programs; analyzed } when analyzed >= programs ->
+      Fmt.pf ppf "Covers all %d COBOL %s of the workspace (copybooks are covered \
+                  through the programs that include them).@\n"
+        programs (plural programs "program")
+  | Some { programs; analyzed } ->
+      Fmt.pf ppf "Covers only %d of the %d COBOL programs of the workspace \
+                  (copybooks are covered through the programs that include \
+                  them): the others have not been analyzed yet, so results may \
+                  be incomplete.  " analyzed programs;
+      if with_editor
+      then Fmt.pf ppf "The user can analyze them with the VS Code command \
+                       `SuperBOL: Analyze Every COBOL File in the Workspace`.@\n"
+      else Fmt.pf ppf "Running `superbol-free cache analyze --project-root \
+                       . --walk-project` from the root directory of the \
+                       workspace analyzes them (it may take a while on a large \
+                       workspace); give it the same `--client-settings`, \
+                       `--encoding` and `--storage-directory` options as this \
+                       MCP server, if any.@\n"
+
+let with_coverage { registry; with_editor; _ } text =
+  Fmt.str "%s%a" text (pp_coverage ~with_editor) registry
+
 (* --- Documents --- *)
 
 (** The open document at [uri], analyzed.  Documents are looked up by their

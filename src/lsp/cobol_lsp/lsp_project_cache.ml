@@ -14,11 +14,11 @@
 
 open Lsp_imports
 open Lsp_types
-open Cobol_common.Platform.TYPES
 
 module ANALYSIS = Superbol_project.Analysis
 module CACHED_DIAGS = Superbol_project.Cached_diagnostics
 module SEMTOKS = Superbol_project.Semantic_tokens
+module CACHE_QUERIES = Superbol_project.Cache_queries
 module CACHE = Superbol_cache.Cache
 module CACHING = Superbol_cache.Caching
 module WITNESS = Superbol_cache.Witness
@@ -68,6 +68,10 @@ let document_keys ~project ~filename ~contents ~language_id =
     ANALYSIS.slot ~label:"lsp-document" keys
   end (ANALYSIS.keys ~overrides ~filename ~contents project)
 
+(* --- Memoized symbols --- *)
+
+let symbols_memo = CACHE_QUERIES.memo ~lookup:Lsp_workspace_symbols.lookup
+
 (* --- Saving --- *)
 
 (* Keyed on what the editor is showing, which is what the cached artifacts were
@@ -111,6 +115,8 @@ let store_document ~cache ~project ~with_semantic_tokens doc =
           Option.iter (SEMTOKS.store cache ~keys ~label:filename) semtoks;
           Lsp_workspace_symbols.store_for_analysis cache ~keys ~label:filename
             ~filename:absolute ~fresh:(Option.is_some witnesses) analysis;
+          (* So that a miss remembered for the file does not outlive them. *)
+          CACHE_QUERIES.forget symbols_memo ~filename:absolute;
           CACHED_DIAGS.store_for_analysis cache ~keys ~label:filename
             ~fresh:(Option.is_some witnesses) analysis;
           Some filename
@@ -264,117 +270,20 @@ let load ~rootdir ~layout ~params =
 
 (* --- Documents that are not open --- *)
 
-(** [read_source_file project filename] reads [filename] from disk, decoded as
-    the client would send it (see {!set_file_encoding}). *)
-let read_source_file project filename =
-  Superbol_project.decode_source project @@
-  Lsp_platform.record.read_text_file filename
+let workspace_symbols ~params:{ config; _ } ~except project =
+  CACHE_QUERIES.cached_data symbols_memo project ~except
+    ~platform:Lsp_platform.record
+    ~cache:(cache_for ~config ~rootdir:(Lsp_project.rootdir project))
+    ~layout:config.lsp_project_layout |>
+  Seq.map (fun (filename, symbols) -> Lsp.Uri.of_path filename, symbols)
 
-(* --- Workspace symbols --- *)
+let coverage ~params:{ config; _ } ~except project =
+  CACHE_QUERIES.coverage symbols_memo project ~except
+    ~platform:Lsp_platform.record
+    ~cache:(cache_for ~config ~rootdir:(Lsp_project.rootdir project))
+    ~layout:config.lsp_project_layout
 
-(* Symbols retrieved for files that are not open, by absolute filename.  Each is
-   retrieved again whenever the file changes on disk, or the project it was
-   retrieved for is replaced (e.g. upon reloading its configuration).  Changes
-   to the copybooks it depends upon go unnoticed until then.
-
-   Misses are remembered for a little while only, so that symbols stored in the
-   meantime (by the CLI, or upon closing the document) are noticed. *)
-type memo =
-  {
-    memo_project: Lsp_project.t;
-    memo_stamp: float * int;                                   (* mtime, size *)
-    memo_symbols: Lsp_workspace_symbols.t option;
-    memo_time: float;
-  }
-
-let symbols_memo: (string, memo) Hashtbl.t = Hashtbl.create 17
-let miss_lifetime = 30.
-
-let lookup_symbols ~cache ~config ~resolve ~now project filename =
-  let platform = Lsp_platform.record in
-  match platform.stat_file filename with
-  | None ->
-      Hashtbl.remove symbols_memo filename;
-      None
-  | Some { file_mtime; file_size; _ } ->
-      let stamp = file_mtime, file_size in
-      match Hashtbl.find_opt symbols_memo filename with
-      | Some { memo_project; memo_stamp; memo_symbols; memo_time }
-        when memo_project == project && memo_stamp = stamp &&
-             (Option.is_some memo_symbols || now -. memo_time < miss_lifetime) ->
-          memo_symbols
-      | _ ->
-          let symbols =
-            match read_source_file project filename with
-            | exception Sys_error _ ->
-                None
-            | contents ->
-                let keys = ANALYSIS.document_keys config ~filename ~contents in
-                Lsp_workspace_symbols.lookup cache ~keys ~resolve
-          in
-          Hashtbl.replace symbols_memo filename
-            { memo_project = project; memo_stamp = stamp;
-              memo_symbols = symbols; memo_time = now };
-          symbols
-
-let workspace_symbols ~params ~except project =
-  let cache = cache_for ~config:params.config ~rootdir:(Lsp_project.rootdir project) in
-  (* Files that are not open are analyzed without overrides (as the [languageId]
-     of documents is only known once opened). *)
-  match ANALYSIS.config_inputs project with
-  | None ->
-      Seq.empty
-  | Some config ->
-      let resolve =
-        Superbol_cache.Recorder.resolver ~platform:Lsp_platform.record ()
-      in
-      let now = Lsp_platform.record.now () in
-      Superbol_project.Walk.source_files project ~platform:Lsp_platform.record
-        ~layout:params.config.lsp_project_layout |>
-      List.to_seq |>
-      Seq.filter (fun filename -> not (except filename)) |>
-      Seq.filter_map begin fun filename ->
-        Option.map (fun symbols -> Lsp.Uri.of_path filename, symbols) @@
-        lookup_symbols ~cache ~config ~resolve ~now project filename
-      end
-
-(* --- Diagnostics --- *)
-
-let cached_diagnostics ~params project filenames =
-  let rootdir = Lsp_project.rootdir project in
-  let cache = cache_for ~config:params.config ~rootdir in
-  (* As for workspace symbols, files that are not open are analyzed without
-     overrides. *)
-  match ANALYSIS.config_inputs project with
-  | None ->
-      List.map (fun filename -> filename, None) filenames
-  | Some config ->
-      let platform = Lsp_platform.record in
-      let resolve = Superbol_cache.Recorder.resolver ~platform () in
-      List.map begin fun filename ->
-        filename,
-        match read_source_file project filename with
-        | exception Sys_error _ ->
-            None
-        | contents ->
-            let keys = ANALYSIS.document_keys config ~filename ~contents in
-            CACHED_DIAGS.lookup cache ~keys ~resolve
-      end filenames
-
-(* --- *)
-
-let set_file_encoding (project: Lsp_project.t) encoding =
-  let same = match project.config.source_encoding, encoding with
-    | None, None -> true
-    | Some p, Some e -> Cobol_common.Text_encoding.(name p = name e)
-    | _ -> false
-  in
-  if not same then begin
-    project.config.source_encoding <- encoding;
-    (* Symbols memoized for files of the project were looked up with keys of
-       contents decoded otherwise. *)
-    Hashtbl.filter_map_inplace begin fun _ memo ->
-      if Superbol_project.have_same_rootdirs memo.memo_project project
-      then None else Some memo
-    end symbols_memo
-  end
+let cached_diagnostics ~params:{ config; _ } project filenames =
+  CACHE_QUERIES.cached_diagnostics project filenames
+    ~platform:Lsp_platform.record
+    ~cache:(cache_for ~config ~rootdir:(Lsp_project.rootdir project))

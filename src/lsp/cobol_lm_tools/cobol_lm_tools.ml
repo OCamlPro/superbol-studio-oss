@@ -61,8 +61,8 @@ let run extensions env ~name ~arguments =
           { text = Fmt.str "Internal error of tool %s." name; is_error = true }
 
 let call ?(extensions = default_extensions) ?(open_files = false)
-    registry ~name ~arguments =
-  let env = { registry; open_files; opened = [] } in
+    ?(with_editor = true) registry ~name ~arguments =
+  let env = { registry; open_files; with_editor; opened = [] } in
   let result = run extensions env ~name ~arguments in
   let registry =
     List.fold_left begin fun registry uri ->

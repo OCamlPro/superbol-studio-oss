@@ -39,7 +39,7 @@ let mcp_tool ?extensions server (tool: TOOLS.Types.tool) : Ez_mcp.Server.tool =
                         ~read_only_hint:true ~open_world_hint:false);
     call = begin fun arguments ->
       let TOOLS.Types.{ text; is_error }, registry =
-        TOOLS.call ?extensions ~open_files:true !server
+        TOOLS.call ?extensions ~open_files:true ~with_editor:false !server
           ~name:tool.name ~arguments in
       server := registry;
       MCP.Tools_call.Result.text text

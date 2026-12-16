@@ -104,6 +104,15 @@ val open_from_disk
 val is_open_file
   : t -> string -> bool
 
+(** [workspace_coverage registry] counts the COBOL source files of the
+    workspace that are not copybooks, and those of them that are analyzed: open
+    documents, and files whose symbols are held in the cache of their project
+    (see {!Lsp_project_cache.coverage}).  These are the files that
+    {!workspace_symbols} searches.  Gives [None] if the configuration of some
+    project is invalid. *)
+val workspace_coverage
+  : t -> Superbol_project.Cache_queries.coverage option
+
 (** [workspace_symbols registry ~query ~limit] gives at most [limit] symbols
     that match [query], best matches first, from open documents and the caches
     of the projects (for files that are not open). *)
