@@ -7,8 +7,8 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tools for AI Agents &mdash; superbol-studio-oss master
- (036b1fe
-) (2026/12/16 11:30) documentation</title>
+ (19cae4e
+) (2026/12/16 11:52) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=beddf052" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=98b44b8a" />
       <link rel="stylesheet" type="text/css" href="_static/css/fixes.css" />
@@ -16,7 +16,7 @@
   
       <script src="_static/jquery.js?v=958b65b0"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=7fdbd665"></script>
+      <script src="_static/documentation_options.js?v=9728270c"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -169,7 +169,10 @@ cached: those that the Visual Studio Code extension has analyzed, or that
 to find these analyses, give it the same <code class="code docutils literal notranslate"><span class="pre">--storage-directory</span></code>,
 <code class="code docutils literal notranslate"><span class="pre">--client-settings</span></code>, and <code class="code docutils literal notranslate"><span class="pre">--encoding</span></code> options.  The server stores
 the analyses of the files its tools open, but never rewrites caches as a
-whole, so that it can run along with an editor.</p>
+whole, so that it can run along with an editor.  Their outputs tell how many
+of the COBOL programs of the workspace they cover (copybooks being covered
+through the programs that include them), and how to analyze the others, so
+that agents do not conclude from incomplete results.</p>
 <p>In a workspace that has no <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> file, give
 <code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span></code> the root directory of the workspace with
 <code class="code docutils literal notranslate"><span class="pre">--project-root</span></code>: otherwise, it considers the directory of each file as

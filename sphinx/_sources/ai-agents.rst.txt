@@ -66,7 +66,10 @@ cached: those that the Visual Studio Code extension has analyzed, or that
 to find these analyses, give it the same :code:`--storage-directory`,
 :code:`--client-settings`, and :code:`--encoding` options.  The server stores
 the analyses of the files its tools open, but never rewrites caches as a
-whole, so that it can run along with an editor.
+whole, so that it can run along with an editor.  Their outputs tell how many
+of the COBOL programs of the workspace they cover (copybooks being covered
+through the programs that include them), and how to analyze the others, so
+that agents do not conclude from incomplete results.
 
 In a workspace that has no :file:`superbol.toml` file, give
 :code:`superbol-free cache analyze` the root directory of the workspace with
