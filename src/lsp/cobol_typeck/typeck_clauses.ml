@@ -171,6 +171,18 @@ let on_unique_file_clause ~clause_name ~f prev_val acc clause =
       f acc clause
 
 
+let is_global_item: Cobol_ptree.data_clause with_loc list -> bool =
+  List.exists (fun c -> match ~&c with Cobol_ptree.DataGlobal -> true | _ -> false)
+
+let is_global_file: Cobol_ptree.file_clauses -> bool = function
+  | FileFD clauses ->
+      List.exists (fun c -> match ~&c with
+          | Cobol_ptree.FileGlobal -> true | _ -> false) clauses
+  | FileSD clauses ->
+      List.exists (fun c -> match ~&c with
+          | Cobol_ptree.FileSDGlobal -> true | _ -> false) clauses
+
+
 let on_fd_record_clause acc =
   on_unique_file_clause ~clause_name:"RECORD" acc.fd_record acc
     ~f:(fun acc clause -> { acc with fd_record = Some clause })

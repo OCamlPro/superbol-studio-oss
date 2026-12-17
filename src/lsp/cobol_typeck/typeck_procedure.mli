@@ -17,6 +17,8 @@ type output =
   {
     procedure: Cobol_unit.Types.procedure;
     references: Typeck_outputs.references_in_unit;
+    inherited_references:
+      Typeck_outputs.qualrefmap Cobol_unit.Collections.PATH_MAP.t;
   }
 
 val of_compilation_unit

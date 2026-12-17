@@ -19,6 +19,7 @@ module Types = struct
   include Unit_group.TYPES
 end
 
+module Data = Unit_data
 module Group = Unit_group
 module Program = Unit_program
 module Procedure = Unit_procedure

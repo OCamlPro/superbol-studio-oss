@@ -23,6 +23,7 @@ type acc =
   {
     parent_names: string with_loc list;                   (* outermost first *)
     parent_env: unit_env option;
+    inherited: inherited_data list;                      (* innermost first *)
     cus: CUs.t;                                                    (* = group *)
     artifacts: Typeck_outputs.artifacts;
     diags: Typeck_diagnostics.diagnostics;
@@ -32,6 +33,7 @@ let init =
   {
     parent_names = [];
     parent_env = None;
+    inherited = [];
     cus = CUs.empty;
     artifacts = Typeck_outputs.no_artifacts;
     diags = Typeck_diagnostics.none;
@@ -53,13 +55,14 @@ let program_mode: Cobol_ptree.compilation_unit -> _ = function
 let build_units ~(options: Typeck_config.options) = object
   inherit [acc] Cobol_ptree.Visitor.folder
 
-  method! fold_compilation_unit' cu ({ parent_names; parent_env; _ } as acc) =
+  method! fold_compilation_unit' cu 
+      ({ parent_names; parent_env; inherited; _ } as acc) =
 
     let unit_env, unit_env_diags
       = Typeck_env.of_compilation_unit ~options ?parent_env cu in
 
     let unit_data, unit_data_diags
-      = Typeck_data_items.of_compilation_unit ~options unit_env cu in
+      = Typeck_data_items.of_compilation_unit ~options ~inherited unit_env cu in
 
     let unit_procedure, unit_procedure_diags
       = Typeck_procedure.of_compilation_unit cu
@@ -82,13 +85,16 @@ let build_units ~(options: Typeck_config.options) = object
                        data_refs = Typeck_outputs.merge_qualrefmaps
                            unit_data.references
                            unit_procedure.references.data_refs }
-        acc.artifacts.references
+        acc.artifacts.references |>
+      Typeck_outputs.assign_inherited_refs unit_procedure.inherited_references
     in
 
     let acc =
       {
         parent_names = parent_names @ [~&unit.unit_name];
         parent_env = Some unit_env;
+        inherited = { inherited_from = Cobol_unit.Program.unit_path ~&unit;
+                      inherited_items = unit_data.globals } :: inherited;
         cus = CUs.add unit acc.cus;
         artifacts = { references };
         diags =
@@ -98,10 +104,10 @@ let build_units ~(options: Typeck_config.options) = object
       }
     in
 
-    (* Proceed with nested progs, if any, and then restore parents' names
-       and config: *)
+    (* Proceed with nested progs, if any, and then restore what
+       relates to parents: *)
     Visitor.do_children_and_then acc
-      (fun acc -> { acc with parent_names; parent_env })
+      (fun acc -> { acc with parent_names; parent_env; inherited })
 
   (* skip some divisions/sections/paragraphs *)
   method! fold_informational_paragraphs _ = Visitor.skip

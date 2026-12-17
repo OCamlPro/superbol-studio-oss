@@ -51,6 +51,10 @@ type unit_env =
     (* TODO: INPUT-OUTPUT SECTION (at least) *)
   }
 
+(** Identifies a unit within its compilation group: names of the programs that
+    contain the unit, outermost first, followed by the name of the unit. *)
+type unit_path = string Cobol_common.Basics.nel
+
 (* data items *)
 
 (** [data_definitions] exposes two views on the items (fields and tables) in DATA DIVISION:
@@ -64,6 +68,17 @@ type data_definitions =
        All the structure information should already be accessible trhough [data_records]. *)
 
     data_records: Cobol_data.Types.record list;
+
+    data_inherited: inherited_data list;
+    (** Global items of the programs that contain the unit, innermost first.
+        See {!Unit_data.find_binding} for looking up names. *)
+  }
+
+(** Items declared as GLOBAL in a program, as seen from those it contains. *)
+and inherited_data =
+  {
+    inherited_from: unit_path;
+    inherited_items: Cobol_data.Types.data_definition Unit_resolver_map.t;
   }
 
 (* proc *)
@@ -131,7 +146,3 @@ type cobol_unit =
   }
 
 type t = cobol_unit with_loc
-
-(** Identifies a unit within its compilation group: names of the programs that
-    contain the unit, outermost first, followed by the name of the unit. *)
-type unit_path = string Cobol_common.Basics.nel

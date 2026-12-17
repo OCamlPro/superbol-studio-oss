@@ -65,3 +65,8 @@ end = struct
   let tabulate f set =
     SET.fold (fun u map -> add u (f u) map) set empty
 end
+
+module PATH_MAP = Map.Make (struct
+    type t = unit_path
+    let compare = Cobol_common.Basics.NEL.compare String.compare
+  end)

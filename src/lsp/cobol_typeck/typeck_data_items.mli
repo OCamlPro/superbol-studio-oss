@@ -17,10 +17,13 @@ type output =
   {
     definitions: Cobol_unit.Types.data_definitions;
     references: Typeck_outputs.qualrefmap;
+    globals: Cobol_data.Types.data_definition Cobol_unit.Resolver_map.t;
+    (** own items that contained programs can refer to *)
   }
 
 val of_compilation_unit
   : options: Typeck_config.options
+  -> inherited: Cobol_unit.Types.inherited_data list
   -> Cobol_unit.Types.unit_env
   -> Cobol_ptree.compilation_unit with_loc
   -> output * Typeck_diagnostics.t
