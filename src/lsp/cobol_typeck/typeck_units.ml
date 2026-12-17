@@ -87,8 +87,9 @@ let build_units ~(options: Typeck_config.options) = object
         cus = CUs.add unit acc.cus;
         artifacts = { references };
         diags =
-          Typeck_diagnostics.(union unit_env_diags @@
-                              union unit_data_diags   @@ unit_procedure_diags);
+          Typeck_diagnostics.(union acc.diags @@
+                              union unit_env_diags @@
+                              union unit_data_diags @@ unit_procedure_diags);
       }
     in
 

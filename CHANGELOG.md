@@ -33,6 +33,7 @@
 - Workspace analyzis for every COBOL file, that now runs in parallel sub-processes, and reports diagnostics of files that are not open [#717](https://github.com/OCamlPro/superbol-studio-oss/pull/717)
 
 ### Fixed
+- Missing diagnostics about data items and procedure names in files with several programs, where only those of the last program were reported [#773](https://github.com/OCamlPro/superbol-studio-oss/pull/773)
 - Size of groups and position of the items that follow a REDEFINES larger than the item it redefines, and reporting of such redefinitions, according to the support of the dialect for this feature [#770](https://github.com/OCamlPro/superbol-studio-oss/pull/770)
 - Invalid `superbol.toml` files, that were not reported anymore after a restart, with previous settings being used instead [#771](https://github.com/OCamlPro/superbol-studio-oss/pull/771)
 - Settings `superbol.cobol.*` given in the `.vscode/settings.json` of a folder in multi-root workspaces, that VS Code ignored [#767](https://github.com/OCamlPro/superbol-studio-oss/pull/767)
