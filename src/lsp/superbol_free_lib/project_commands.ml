@@ -36,6 +36,9 @@ type setup =
     storage_location: Superbol_project.TYPES.cache_storage_location;
     client_settings: (string * Yojson.Safe.t) list option;
     (** Settings of an LSP client, for projects without configuration file *)
+    saved_client_settings: bool;
+    (** Use the settings saved in projects when [client_settings] or [encoding]
+        is not given *)
     encoding: Cobol_common.Text_encoding.t option;
     (** Encoding to decode files with (as an LSP client does), overriding the
         [source_encoding] of projects *)
@@ -47,6 +50,7 @@ let default_setup =
     layout = Superbol_project.Layout.default;
     storage_location = Superbol_project.Cache.default_storage_location;
     client_settings = None;
+    saved_client_settings = false;
     encoding = None;
   }
 
@@ -54,7 +58,8 @@ let default_setup =
     ?encoding ()] sets projects up as an LSP server started with
     [--storage-directory storage_directory] (and [--disable-caching] unless
     [enable_caching] holds) does, whose client sends [client_settings] and
-    decodes files with [encoding]. *)
+    decodes files with [encoding].  Both default to the saved ones (see
+    {!Cobol_lsp.Client_settings}). *)
 let lsp_like_setup ?enable_caching ?storage_directory ?client_settings ?encoding
     () =
   let layout =
@@ -66,7 +71,8 @@ let lsp_like_setup ?enable_caching ?storage_directory ?client_settings ?encoding
     Superbol_project.Cache.storage_location ~project_layout:layout ()
       ?enable_caching ?fallback_storage_directory:storage_directory
   in
-  { project_root = None; layout; storage_location; client_settings; encoding }
+  { project_root = None; layout; storage_location; client_settings;
+    saved_client_settings = true; encoding }
 
 let cache_for ?(setup = default_setup) rootdir =
   Superbol_project.Cache.for_ ~rootdir ~storage_location:setup.storage_location
@@ -90,8 +96,31 @@ let settings_reporter =
     end;
   }
 
-let with_client_settings ~setup ~platform project =
-  match setup.client_settings with
+(* Per root directory. *)
+let saved_settings = Hashtbl.create 1
+
+let saved_settings_of ~setup ~platform project =
+  if not setup.saved_client_settings then Cobol_lsp.Client_settings.none else
+    let key = Superbol_project.(string_of_rootdir @@ rootdir project) in
+    match Hashtbl.find_opt saved_settings key with
+    | Some settings ->
+        settings
+    | None ->
+        let settings =
+          match Cobol_lsp.Client_settings.load project ~platform
+                  ~layout:setup.layout with
+          | Ok settings ->
+              settings
+          | Error msg ->
+              DIAGS.Now.warn Fmt.stderr
+                "Ignoring@ saved@ client@ settings:@ %s" msg;
+              Cobol_lsp.Client_settings.none
+        in
+        Hashtbl.add saved_settings key settings;
+        settings
+
+let with_cobol_settings ~setup ~platform settings project =
+  match settings with
   | None ->
       project
   | Some _ when Sys.file_exists project.Superbol_project.config_filename ->
@@ -110,6 +139,18 @@ let with_client_settings ~setup ~platform project =
             ~platform ~reporter:settings_reporter;
           Hashtbl.add configured_projects key project;
           project
+
+let with_client_settings ~setup ~platform project =
+  let saved = saved_settings_of ~setup ~platform project in
+  let cobol_settings =
+    if Option.is_some setup.client_settings
+    then setup.client_settings else saved.cobol_settings
+  in
+  let project = with_cobol_settings ~setup ~platform cobol_settings project in
+  (* {!locate} gives precedence to [setup.encoding]. *)
+  if Option.is_some saved.file_encoding then
+    project.config.source_encoding <- saved.file_encoding;
+  project
 
 type located_file =
   {

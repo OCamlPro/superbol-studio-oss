@@ -361,13 +361,26 @@ let save_project_caches { params; docs; _ } =
 
 
 (** [use_preset_client_config_for ~project registry] configures [project]
-    with the client settings of the configuration of the server, when it does
-    not request them from a client. *)
+    when the server has no client to request settings from.  Settings given to
+    the server take precedence over those saved in [project]. *)
 let use_preset_client_config_for ~project registry =
   let config = registry.params.config in
-  if Option.is_some config.client_file_encoding then
-    Superbol_project.set_source_encoding config.client_file_encoding project;
-  begin match config.client_cobol_settings with
+  let saved =
+    match Lsp_client_settings.load project ~platform:Lsp_platform.record
+            ~layout:config.lsp_project_layout with
+    | Ok saved ->
+        saved
+    | Error msg ->
+        Lsp_io.log_warn "Ignoring@ saved@ client@ settings:@ %s" msg;
+        Lsp_client_settings.none
+  in
+  let given arg ~default = if Option.is_some arg then arg else default in
+  let encoding =
+    given config.client_file_encoding ~default:saved.file_encoding in
+  if Option.is_some encoding then
+    Superbol_project.set_source_encoding encoding project;
+  begin match given config.client_cobol_settings
+                ~default:saved.cobol_settings with
     | Some assoc when not (Sys.file_exists project.Lsp_project.config_filename) ->
         ignore (Lsp_project.update_project_config assoc project)
     | Some _ | None ->
@@ -512,6 +525,25 @@ let use_file_encoding_for ~project configs =
   in
   Superbol_project.set_source_encoding encoding project
 
+let is_workspace_folder ~project registry =
+  let rootdir = Lsp_project.(string_of_rootdir @@ rootdir project) in
+  List.exists begin fun folder ->
+    let dirname = Lsp_utils.path_of_uri folder in
+    match Superbol_project.rootdir_at ~dirname with
+    | dir -> Superbol_project.string_of_rootdir dir = rootdir
+    | exception Invalid_argument _ -> false
+  end registry.params.workspace_folders
+
+(* The root of other projects may be any directory that holds an open file: do
+   not write there. *)
+let save_client_config_for ~project ?cobol_settings registry =
+  if is_workspace_folder ~project registry then
+    Result.iter_error
+      (Lsp_io.log_warn "Unable@ to@ save@ client@ settings:@ %s") @@
+    Lsp_client_settings.save ~platform:Lsp_platform.record
+      ~layout:registry.params.config.lsp_project_layout
+      { cobol_settings; file_encoding = project.config.source_encoding } project
+
 let client_config_items ~project sections =
   let scopeUri = Lsp.Uri.to_string @@ Lsp_project.rooturi project in
   List.map (fun section -> ConfigurationItem.create () ~scopeUri ~section)
@@ -542,6 +574,7 @@ let request_n_use_client_config_for ~project
                   { items = client_config_items ~project
                         file_encoding_sections })
       ~f:(fun configs registry -> use_file_encoding_for ~project configs;
+           save_client_config_for ~project registry;
            registry)
   end else begin
     await_response registry
@@ -552,6 +585,9 @@ let request_n_use_client_config_for ~project
         match configs with
         | config :: encoding_configs ->
             use_file_encoding_for ~project encoding_configs;
+            let cobol_settings =
+              match config with `Assoc assoc -> Some assoc | _ -> None in
+            save_client_config_for ~project ?cobol_settings registry;
             use_client_config_for ~project [config] registry
         | [] ->
             use_client_config_for ~project configs registry
@@ -931,9 +967,16 @@ let remove_workspace_folders folders registry =
 
 let on_change_workspace_folders
     DidChangeWorkspaceFoldersParams.{ event = { added; removed } } registry =
-  registry |>
-  remove_workspace_folders (List.map (fun x -> x.WorkspaceFolder.uri) removed) |>
-  add_workspace_folders (List.map (fun x -> x.WorkspaceFolder.uri) added)
+  let uris = List.map (fun x -> x.WorkspaceFolder.uri) in
+  let added = uris added and removed = uris removed in
+  let workspace_folders =
+    added @
+    List.filter (fun uri -> not (List.exists (Lsp.Uri.equal uri) removed))
+      registry.params.workspace_folders
+  in
+  { registry with params = { registry.params with workspace_folders } } |>
+  remove_workspace_folders removed |>
+  add_workspace_folders added
 
 
 (** {2 Handling of document notifications} *)

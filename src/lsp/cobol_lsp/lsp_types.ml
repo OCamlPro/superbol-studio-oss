@@ -39,12 +39,14 @@ type lsp_config =
     client_cobol_settings: (string * Yojson.Safe.t) list option;
     (** When [enable_client_configs] does not hold (e.g. there is no client):
         settings of the [superbol.cobol] section to configure projects that
-        have no configuration file with, as if a client sent them. *)
+        have no configuration file with, as if a client sent them.  Defaults to
+        the saved ones (see {!Lsp_client_settings}). *)
 
     client_file_encoding: Cobol_common.Text_encoding.t option;
     (** When [enable_client_configs] does not hold: encoding to decode the
         files of every project with, as if a client sent this value of its
-        [files.encoding] setting. *)
+        [files.encoding] setting.  Defaults to the saved one (see
+        {!Lsp_client_settings}). *)
 
     force_syntax_diagnostics: bool;
     (** Force reporting of syntax and pre-processor-related diagnostics (for

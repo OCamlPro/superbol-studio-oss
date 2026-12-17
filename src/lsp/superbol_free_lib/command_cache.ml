@@ -290,7 +290,8 @@ let analyze_cmd =
     Project_args.client_settings () ~doc:
       "Configure projects that have no `superbol.toml' file as an LSP server \
        does when its client sends these settings of the `superbol.cobol' \
-       section (e.g. `{\"dialect\": \"ibm\"}')"
+       section (e.g. `{\"dialect\": \"ibm\"}'), instead of those it last \
+       sent for each project"
   in
   let input_files, input_args =
     Input_files.get () ~docv:"FILE" ~doc:"Cobol file to analyze" in
@@ -369,6 +370,11 @@ let analyze_cmd =
                          the server: analyses of files that are not plain \
                          UTF-8 are only shared with the server when \
                          $(b,--encoding) gives that same encoding.";
+                     `P "Without $(b,--client-settings) or $(b,--encoding), \
+                         the settings and encoding that the LSP server saved \
+                         in `_superbol/client-settings.json' at the root of \
+                         the project are used, if any.  There are none for a \
+                         server started with $(b,--storage-directory).";
                      `P "Options such as $(b,--dialect), $(b,--conf), \
                          $(b,--source-format), $(b,-I), $(b,--ext), $(b,-D), \
                          $(b,--recovery) or $(b,--silence) override the project \
