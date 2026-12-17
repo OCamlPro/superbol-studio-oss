@@ -25,13 +25,13 @@ module Positions = Map.Make (struct
   end)
 
 (** A code lens, at [position], for the given [element].  [element] and
-    [cu_name] are those {!Lsp_lookup.element_at_position} would give at
+    [cu_path] are those {!Lsp_lookup.element_at_position} would give at
     [position]. *)
 type lens =
   {
     position: Position.t;
     element: Lsp_lookup.TYPES.element_in_context;
-    cu_name: string option;            (* name of enclosing compilation unit *)
+    cu_path: Cobol_unit.Types.unit_path option;            (* enclosing unit *)
   }
 
 type context =
@@ -42,7 +42,7 @@ type context =
 type acc =
   {
     context: context;
-    cu_name: string option;
+    cu_path: Cobol_unit.Types.unit_path option;
     section: Cobol_unit.Types.section option;
     lenses: lens Positions.t;
   }
@@ -53,12 +53,12 @@ type acc =
     position.  Lenses are given in reverse order of their positions. *)
 let lenses ~uri group artifacts =
   let filename = Lsp_utils.path_of_uri uri in
-  let add_lens ~cu_name position element lenses =
-    Positions.add position { position; element; cu_name } lenses
+  let add_lens ~cu_path position element lenses =
+    Positions.add position { position; element; cu_path } lenses
   in
   let with_children_and_then f acc =
     Visitor.do_children_and_then (f acc)
-      (fun acc' -> { acc' with context = acc.context; cu_name = acc.cu_name;
+      (fun acc' -> { acc' with context = acc.context; cu_path = acc.cu_path;
                                section = acc.section })
   in
   let enter_context context =
@@ -70,7 +70,7 @@ let lenses ~uri group artifacts =
     else
       let range = Lsp_position.range_of_srcloc_in ~filename loc in
       Visitor.skip
-        { acc with lenses = add_lens ~cu_name:acc.cu_name range.start
+        { acc with lenses = add_lens ~cu_path:acc.cu_path range.start
                        (element acc x) acc.lenses }
   in
   let take_data_name =
@@ -87,7 +87,7 @@ let lenses ~uri group artifacts =
     inherit! [_] Lsp_position.shallow_sieve ~filename
     method! fold_cobol_unit' cu =
       with_children_and_then
-        (fun acc -> { acc with cu_name = Some ~&(~&cu.unit_name) })
+        (fun acc -> { acc with cu_path = Some (Cobol_unit.Program.unit_path ~&cu) })
     method! fold_procedure _ =
       enter_context Procedure_division
     method! fold_section s =
@@ -131,7 +131,7 @@ let lenses ~uri group artifacts =
         |> Cobol_data.Visitor.fold_table_range v table_range
         |> Cobol_data.Visitor.fold_item_redefinitions v table_redefinitions
       end
-  end group { context = Global_context; cu_name = None; section = None;
+  end group { context = Global_context; cu_path = None; section = None;
               lenses = Positions.empty } |>
   (fun { lenses; _ } -> lenses) |>
   (* Note: pre-processor elements take priority over those of the parse-tree,
@@ -145,7 +145,7 @@ let lenses ~uri group artifacts =
             (match Lsp_position.shallow_start_position_in ~filename loc with
              | None -> lenses
              | Some pos ->
-                 add_lens ~cu_name:None pos
+                 add_lens ~cu_path:None pos
                    (Lsp_lookup.TYPES.Preproc_or_compilation_variable_ref
                       { def; use = `Definition; loc }) lenses)
         | _ ->

@@ -56,13 +56,13 @@ let ppenv_var_reference_locs (loc_translator: Lsp_position.translator)
         None
   end (Cobol_preproc.Trace.events doc.artifacts.pplog)
 
-(** [locations ~doc loc_translator ?cu_name element references] gives the
+(** [locations ~doc loc_translator ?cu_path element references] gives the
     locations of all references to [element] (excluding its definition), using
-    the [references] computed by the typechecker for [doc].  [cu_name] is the
+    the [references] computed by the typechecker for [doc].  [cu_path] is the
     name of the compilation unit that encloses [element]. *)
 let locations ~(doc: Lsp_document.t)
     (Lsp_position.{ location_of_srcloc; _ } as loc_translator)
-    ?cu_name element (references: Cobol_typeck.Outputs.references_in_group) =
+    ?cu_path element (references: Cobol_typeck.Outputs.references_in_group) =
   let data_refs (cu_refs: Cobol_typeck.Outputs.references_in_unit) qn =
     List.rev_map location_of_srcloc
       (Cobol_unit.Qual.MAP.find qn cu_refs.data_refs)
@@ -71,11 +71,11 @@ let locations ~(doc: Lsp_document.t)
       (Cobol_unit.Qual.MAP.find qn cu_refs.proc_refs)
   in
   let[@local] with_cu_n_refs f =
-    match cu_name with
+    match cu_path with
     | None ->
         []
-    | Some cu_name ->
-        try f @@ CUMap.find_by_name cu_name references
+    | Some cu_path ->
+        try f @@ CUMap.find_by_path cu_path references
         with Not_found -> []
   in
   match element with

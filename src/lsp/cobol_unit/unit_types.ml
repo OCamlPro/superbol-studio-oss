@@ -14,7 +14,6 @@
 (** Representation of COBOL compilation units *)
 
 open Cobol_common.Srcloc.TYPES
-open Cobol_common.Srcloc.INFIX
 
 (* utils *)
 
@@ -122,7 +121,10 @@ type procedure =
 type cobol_unit =
   {
     unit_name: string with_loc;
-    unit_parent_name: string with_loc option;
+    unit_parent_names: string with_loc list;
+    (** Names of the programs that contain the unit, outermost first. *)
+
+    unit_program_mode: Cobol_ptree.program_mode option;
     unit_env: unit_env;
     unit_data: data_definitions;
     unit_procedure: procedure;
@@ -130,8 +132,6 @@ type cobol_unit =
 
 type t = cobol_unit with_loc
 
-(* --- *)
-
-let block_name: _ -> Cobol_ptree.qualname with_loc option = function
-  | Paragraph { payload = p; _ } -> p.paragraph_name
-  | Section { payload = s; _ } -> Option.map (fun s -> Cobol_ptree.Name s &@<- s) s.section_name
+(** Identifies a unit within its compilation group: names of the programs that
+    contain the unit, outermost first, followed by the name of the unit. *)
+type unit_path = string Cobol_common.Basics.nel

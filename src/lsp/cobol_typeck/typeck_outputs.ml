@@ -91,6 +91,6 @@ let register_proc_qualref qn ~loc refs =
   { refs with proc_refs = register_qualref qn ~loc refs.proc_refs }
 
 let register_procedure_ref ~loc block refs =
-  match Cobol_unit.Types.block_name block with
+  match Cobol_unit.Procedure.block_name block with
   | None -> refs
   | Some qn -> register_proc_qualref ~&qn ~loc refs

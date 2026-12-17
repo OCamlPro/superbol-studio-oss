@@ -55,6 +55,8 @@ let run_unit ?(options = default_options) unit =
 let run_group ?(options = default_options) group =
   Runtime.run ~f:begin fun () ->
     let builder = Values.builder ~options in
+    (* Nested programs cannot be called yet. *)
+    let group = Cobol_unit.Group.outermost group in
     match Cobol_unit.Group.cardinal group with
     | 1 ->
         exec_unit ~options ~builder @@ Cobol_unit.Group.choose group
@@ -74,5 +76,5 @@ let print_group ?(options = default_options) ppf group =
     let builder = Values.builder ~options in
     Cobol_unit.Group.fold begin fun unit acc ->
       Status.union acc @@ Printer.pp_unit ~builder ppf unit
-    end group (Ok ())
+    end (Cobol_unit.Group.outermost group) (Ok ())
   end

@@ -3,6 +3,7 @@
 ## [_] Next release
 
 ### Added
+- Support for nested programs in diagnostics, code lenses, hover, and lookups of definitions and references [#778](https://github.com/OCamlPro/superbol-studio-oss/pull/778)
 - Count of the COBOL programs of the workspace that the symbol search (`#cobolSymbol`) and problems (`#cobolProblems`) tools for AI agents cover, so that agents can tell when results may be incomplete because some files have not been analyzed yet [#768](https://github.com/OCamlPro/superbol-studio-oss/pull/768)
 - Tools for AI agents in VS Code (e.g. Copilot in agent mode): outline of COBOL programs (`#cobolOutline`), symbol search (`#cobolSymbol`), problems (`#cobolProblems`), and project settings (`#cobolSettings`) [#763](https://github.com/OCamlPro/superbol-studio-oss/pull/763)
 - Proposal of a file name based on the `PROGRAM-ID` when saving an untitled COBOL document [#747](https://github.com/OCamlPro/superbol-studio-oss/pull/747)

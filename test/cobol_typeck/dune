@@ -16,6 +16,7 @@
                   ko_syntax
     ok_fd
     ok_78         ko_78
+    nested_programs
     chain_visitors)
  (preprocess
   (pps ppx_expect))

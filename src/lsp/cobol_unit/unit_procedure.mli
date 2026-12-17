@@ -24,3 +24,7 @@ val full_qn
   -> Cobol_ptree.qualname
   -> Unit_types.procedure
   -> Cobol_ptree.qualname
+
+val block_name
+  : Unit_types.procedure_block
+  -> Cobol_ptree.qualname Cobol_common.Srcloc.TYPES.with_loc option
