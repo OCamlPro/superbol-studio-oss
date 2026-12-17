@@ -104,10 +104,11 @@ let fold_unit_env (v: _ #folder) =
 
 let fold_cobol_unit (v: _ #folder) =
   handle v#fold_cobol_unit
-    ~continue:begin fun { unit_name; unit_parent_name; unit_env;
+    ~continue:begin fun { unit_name; unit_parent_names;
+                          unit_program_mode = _; unit_env;
                           unit_data; unit_procedure } x -> x
       >> fold_string' v unit_name
-      >> fold_string'_opt v unit_parent_name
+      >> fold_list ~fold:fold_string' v unit_parent_names
       >> fold_unit_env v unit_env
       >> fold_data_definitions v unit_data
       >> fold_procedure v unit_procedure

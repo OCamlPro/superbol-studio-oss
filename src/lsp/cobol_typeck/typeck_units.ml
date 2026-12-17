@@ -21,7 +21,7 @@ module CUMap = Cobol_unit.Collections.MAP
 
 type acc =
   {
-    parent_name: string with_loc option;
+    parent_names: string with_loc list;                   (* outermost first *)
     parent_env: unit_env option;
     cus: CUs.t;                                                    (* = group *)
     artifacts: Typeck_outputs.artifacts;
@@ -30,7 +30,7 @@ type acc =
 
 let init =
   {
-    parent_name = None;
+    parent_names = [];
     parent_env = None;
     cus = CUs.empty;
     artifacts = Typeck_outputs.no_artifacts;
@@ -46,10 +46,14 @@ let result ptree acc =
     }
     acc.diags
 
+let program_mode: Cobol_ptree.compilation_unit -> _ = function
+  | Program { program_level = ProgramDefinition { mode; _ }; _ } -> mode
+  | _ -> None
+
 let build_units ~(options: Typeck_config.options) = object
   inherit [acc] Cobol_ptree.Visitor.folder
 
-  method! fold_compilation_unit' cu ({ parent_name; parent_env; _ } as acc) =
+  method! fold_compilation_unit' cu ({ parent_names; parent_env; _ } as acc) =
 
     let unit_env, unit_env_diags
       = Typeck_env.of_compilation_unit ~options ?parent_env cu in
@@ -65,7 +69,8 @@ let build_units ~(options: Typeck_config.options) = object
     let unit =
       {
         unit_name = Typeck_name.of_compilation_unit ~&cu;
-        unit_parent_name = parent_name;
+        unit_parent_names = parent_names;
+        unit_program_mode = program_mode ~&cu;
         unit_env;
         unit_data = unit_data.definitions;
         unit_procedure = unit_procedure.procedure;
@@ -82,7 +87,7 @@ let build_units ~(options: Typeck_config.options) = object
 
     let acc =
       {
-        parent_name = Some ~&unit.unit_name;
+        parent_names = parent_names @ [~&unit.unit_name];
         parent_env = Some unit_env;
         cus = CUs.add unit acc.cus;
         artifacts = { references };
@@ -93,10 +98,10 @@ let build_units ~(options: Typeck_config.options) = object
       }
     in
 
-    (* Proceed with nested progs, if any, and then restore parent's name and
-       config: *)
+    (* Proceed with nested progs, if any, and then restore parents' names
+       and config: *)
     Visitor.do_children_and_then acc
-      (fun acc -> { acc with parent_name; parent_env })
+      (fun acc -> { acc with parent_names; parent_env })
 
   (* skip some divisions/sections/paragraphs *)
   method! fold_informational_paragraphs _ = Visitor.skip

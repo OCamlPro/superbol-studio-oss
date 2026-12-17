@@ -233,16 +233,18 @@ let cfg_of_section ~cu (section: section) =
 let graph_material_of_doc ({ group; _ }: Cobol_typeck.Outputs.t) =
   Cobol_unit.Collections.SET.fold
     begin fun { payload = cu; _ } acc ->
+      let cu_name =
+        Pretty.to_string "%a"
+          Cobol_unit.Program.pp_unit_path (Cobol_unit.Program.unit_path cu) in
       let section_graphs = List.filter_map (fun (sec: section with_loc) ->
           match ~&sec.section_name with
           | None -> None
           | Some section_name ->
               let name = Pretty.to_string "%a (%s)"
                   Cobol_ptree.pp_name' section_name
-                  ((~&) cu.unit_name) in
+                  cu_name in
               Some (name, `Section (cu, ~&sec))
         ) cu.unit_procedure.procedure_sections in
-      let cu_name = (~&)cu.unit_name in
       (cu_name, `Cu cu) :: section_graphs @ acc
     end group []
 

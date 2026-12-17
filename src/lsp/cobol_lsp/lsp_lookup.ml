@@ -26,7 +26,7 @@ module TYPES = struct
   type element_at_position =
     {
       element_at_position: element_in_context option;
-      enclosing_compilation_unit_name: string option;
+      enclosing_compilation_unit: Cobol_unit.Types.unit_path option;
     }
   and element_in_context =
     | Data_name of
@@ -160,7 +160,7 @@ and context =
 let init =
   {
     elt = { element_at_position = None;
-            enclosing_compilation_unit_name = None };
+            enclosing_compilation_unit = None };
     context = Data_decls;                           (* does not really matter *)
   }
 
@@ -199,10 +199,11 @@ let ptree_element_at_position ~filename pos group =
     inherit! [acc] Lsp_position.sieve ~filename ~pos
 
     method! fold_cobol_unit' cu ({ elt; _ } as acc) =
-      let name = ~&(~&cu.unit_name) in
+      (* Containing programs come first, so the innermost one is retained. *)
+      let path = Cobol_unit.Program.unit_path ~&cu in
       Visitor.do_children @@
       { acc with
-        elt = { elt with enclosing_compilation_unit_name = Some name } }
+        elt = { elt with enclosing_compilation_unit = Some path } }
 
     method! fold_data_definitions _ = enter_context Data_decls
     method! fold_procedure _ = enter_context (Procedure None)
@@ -291,17 +292,19 @@ let last_cobol_unit_before_pos ~filename pos group =
   Cobol_unit.Visitor.fold_unit_group object
     inherit [_] Cobol_unit.Visitor.folder
     method! fold_cobol_unit' cu acc =
-      let is_in_or_after =
-        try
-          let lexloc = Cobol_common.Srcloc.lexloc_in ~filename ~@cu in
-          Lsp_position.is_in_lexloc pos lexloc ||
-          Lsp_position.is_after_lexloc pos lexloc
-        with Invalid_argument _ -> false
-      in
-      if is_in_or_after
-      then Visitor.skip_children @@ Some ~&cu
-      else Visitor.skip_children acc
-  end group None
+      Visitor.skip_children @@
+      match Cobol_common.Srcloc.lexloc_in ~filename ~@cu, acc with
+      | lexloc, _ when Lsp_position.is_before_lexloc pos lexloc ->
+          acc
+      | (start, _), Some (_, prev_start)
+        when start.Lexing.pos_cnum < prev_start ->
+          acc
+      | (start, _), _ ->
+          Some (~&cu, start.Lexing.pos_cnum)
+      | exception Invalid_argument _ ->
+          acc
+  end group None |>
+  Option.map fst
 
 (* --- *)
 

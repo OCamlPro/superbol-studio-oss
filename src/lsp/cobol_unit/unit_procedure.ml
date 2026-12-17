@@ -14,6 +14,8 @@
 (** Utilities to deal with sections/paragraphs of PROCEDURE DIVISIONs *)
 
 open Unit_types
+open Cobol_common.Srcloc.TYPES
+open Cobol_common.Srcloc.INFIX
 
 let rec find
     ?(enclosing_section: section option)
@@ -41,3 +43,7 @@ let rec full_qn
       try
         (Unit_resolver_map.find_binding procedure_name section_paragraphs.named).full_qn
       with Not_found -> full_qn procedure_name procedure
+
+let block_name: procedure_block -> Cobol_ptree.qualname with_loc option = function
+  | Paragraph { payload = p; _ } -> p.paragraph_name
+  | Section { payload = s; _ } -> Option.map (fun s -> Cobol_ptree.Name s &@<- s) s.section_name

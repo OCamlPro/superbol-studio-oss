@@ -67,43 +67,6 @@ let fold_data_division'_opt (v: _ #folder) =
 let fold_procedure_division'_opt (v: _ #folder) =
   fold_option ~fold:fold_procedure_division' v
 
-let rec fold_program_unit (v: _ #folder) =
-  handle v#fold_program_unit
-    ~continue:begin fun { program_name; program_as; program_level;
-                          program_options; program_env; program_data;
-                          program_proc; program_end_name } x -> x
-      >> (fun x -> match program_level with
-          | ProgramPrototype -> x
-              >> fold_program_name' v program_name
-              >> fold_strlit_opt v program_as
-          | ProgramDefinition { (* has_identification_division_header; *)
-              preliminary_informational_paragraphs = infos0;
-              supplementary_informational_paragraphs = infos1;
-              mode; _ } -> ignore mode; x
-              (* >> fold_bool v has_identification_division_header *)
-              >> fold_informational_paragraphs v infos0
-              >> fold_program_name' v program_name
-              >> fold_strlit_opt v program_as
-              >> fold_informational_paragraphs v infos1)
-      >> fold_options_paragraph'_opt v program_options
-      >> fold_environment_division'_opt v program_env
-      >> fold_data_division'_opt v program_data
-      >> fold_procedure_division'_opt v program_proc
-      >> (fun x -> match program_level with
-          | ProgramPrototype -> x
-          | ProgramDefinition { nested_programs; _ } ->
-              fold_nested_programs v nested_programs x)
-      >> fold_name_or_literal'_opt v program_end_name
-      (* XXX: useful? *)
-    end
-
-and fold_nested_programs (v: _ #folder) =
-  handle v#fold_nested_programs
-    ~continue:(fold_with_loc_list v ~fold:fold_program_unit)
-
-let fold_program_unit' (v: _#folder) =
-  handle' v#fold_program_unit' ~fold:fold_program_unit v
-
 let fold_function_unit (v: _#folder) =
   handle v#fold_function_unit
     ~continue:begin fun { function_name; function_as; function_is_proto;
@@ -218,7 +181,47 @@ let fold_interface_definition' (v: _#folder) =
       >> fold_name_or_literal' v interface_end_name
     end
 
-let fold_compilation_unit' (v: _#folder) =
+(** Nested programs are visited as compilation units. *)
+let rec fold_program_unit (v: _ #folder) =
+  handle v#fold_program_unit
+    ~continue:begin fun { program_name; program_as; program_level;
+                          program_options; program_env; program_data;
+                          program_proc; program_end_name } x -> x
+      >> (fun x -> match program_level with
+          | ProgramPrototype -> x
+              >> fold_program_name' v program_name
+              >> fold_strlit_opt v program_as
+          | ProgramDefinition { (* has_identification_division_header; *)
+              preliminary_informational_paragraphs = infos0;
+              supplementary_informational_paragraphs = infos1;
+              mode; _ } -> ignore mode; x
+              (* >> fold_bool v has_identification_division_header *)
+              >> fold_informational_paragraphs v infos0
+              >> fold_program_name' v program_name
+              >> fold_strlit_opt v program_as
+              >> fold_informational_paragraphs v infos1)
+      >> fold_options_paragraph'_opt v program_options
+      >> fold_environment_division'_opt v program_env
+      >> fold_data_division'_opt v program_data
+      >> fold_procedure_division'_opt v program_proc
+      >> (fun x -> match program_level with
+          | ProgramPrototype -> x
+          | ProgramDefinition { nested_programs; _ } ->
+              fold_nested_programs v nested_programs x)
+      >> fold_name_or_literal'_opt v program_end_name
+      (* XXX: useful? *)
+    end
+
+and fold_nested_programs (v: _ #folder) =
+  handle v#fold_nested_programs
+    ~continue:(fold_list v ~fold:begin fun v { payload; loc } ->
+        fold_compilation_unit' v (Program payload &@ loc)
+      end)
+
+and fold_program_unit' (v: _ #folder) =
+  handle' v#fold_program_unit' ~fold:fold_program_unit v
+
+and fold_compilation_unit' (v: _ #folder) =
   handle v#fold_compilation_unit'
     ~continue:begin fun { payload; loc } -> match payload with
       | Program             d -> fold_program_unit' v (d &@ loc)

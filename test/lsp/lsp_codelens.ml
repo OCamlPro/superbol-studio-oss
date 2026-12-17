@@ -491,4 +491,22 @@ let%expect_test "codelens-nested-programs" =
     ----               ^
        9               MOVE 1 TO X.
       10               PERFORM P.
-    1 reference |}];;
+    1 reference
+    __rootdir__/prog.cob:15.11:
+      12           PROGRAM-ID. inner.
+      13           DATA DIVISION.
+      14           WORKING-STORAGE SECTION.
+      15 >         01 X PIC 9.
+    ----              ^
+      16           PROCEDURE DIVISION.
+      17               P.
+    2 references
+    __rootdir__/prog.cob:17.12:
+      14           WORKING-STORAGE SECTION.
+      15           01 X PIC 9.
+      16           PROCEDURE DIVISION.
+      17 >             P.
+    ----               ^
+      18               MOVE 1 TO X.
+      19               MOVE 2 TO X.
+    2 references |}];;

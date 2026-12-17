@@ -383,13 +383,13 @@ let find_cu_proc_definition
       []
 
 let find_definitions ?allow_notifications loc_translator
-    ?cu_name element_at_pos group =
+    ?cu_path element_at_pos group =
   let[@local] with_cu f =
-    match cu_name with
+    match cu_path with
     | None ->
         []
-    | Some cu_name ->
-        try f ~&(CUs.find_by_name cu_name group) with Not_found -> []
+    | Some cu_path ->
+        try f ~&(CUs.find_by_path cu_path group) with Not_found -> []
   in
   match element_at_pos with
   | Data_item { full_qn = Some qn; _ } | Data_full_name qn | Data_name qn ->
@@ -423,9 +423,9 @@ let lookup_definition_in_doc position ~(doc: Lsp_document.t)
   | { element_at_position = None; _ } ->
       None
   | { element_at_position = Some element;
-      enclosing_compilation_unit_name = cu_name } ->
+      enclosing_compilation_unit = cu_path } ->
       let loc_translator = Lsp_position.loc_translator ~rootdir uri in
-      Some (`Location (find_definitions loc_translator ?cu_name element group))
+      Some (`Location (find_definitions loc_translator ?cu_path element group))
 
 let handle_definition registry (params: DefinitionParams.t) =
   try_with_checked_doc registry params.textDocument
@@ -446,15 +446,15 @@ let lookup_references_in_doc position ~with_declaration ~(doc: Lsp_document.t)
                          element_at_position = None";
       None
   | { element_at_position = Some element;
-      enclosing_compilation_unit_name = cu_name } ->
+      enclosing_compilation_unit = cu_path } ->
       let loc_translator = Lsp_position.loc_translator ~rootdir uri in
       let def_locs =
         if with_declaration then
           find_definitions ~allow_notifications:false loc_translator
-            ?cu_name element group
+            ?cu_path element group
         else []
       and ref_locs =
-        Lsp_references.locations ~doc loc_translator ?cu_name element references
+        Lsp_references.locations ~doc loc_translator ?cu_path element references
       in
       Some (Cobol_common.Basics.LIST.append def_locs ref_locs)
 
@@ -656,13 +656,13 @@ let doc_of_datadef data_def (artifacts: Cobol_parser.Outputs.artifacts) =
   | Regular data_def ->
       `Comment (definition_comment @@ Cobol_data.Item.def_loc data_def)
 
-let lookup_data_definition ?cu_name element_at_pos group =
+let lookup_data_definition ?cu_path element_at_pos group =
   let lookup_qn qn =
-    match cu_name with
+    match cu_path with
     | None ->
         raise Not_found
-    | Some cu_name ->
-        let { payload = cu; _ } = CUs.find_by_name cu_name group in
+    | Some cu_path ->
+        let { payload = cu; _ } = CUs.find_by_path cu_path group in
         let named_data_defs = cu.unit_data.data_items.named in
         try
           Cobol_unit.Resolver_map.find qn named_data_defs
@@ -708,9 +708,9 @@ let describe_data_definition_for_element_at_pos
   | { element_at_position = None; _ } ->
       None
   | { element_at_position = Some ele_at_pos;
-      enclosing_compilation_unit_name = cu_name } ->
+      enclosing_compilation_unit = cu_path } ->
       try
-        let data_def = lookup_data_definition ?cu_name ele_at_pos group
+        let data_def = lookup_data_definition ?cu_path ele_at_pos group
         and hover_loc = element_defintion_location ele_at_pos in
         let data_def_src = match data_def with
           | Regular def -> Source_location (Cobol_data.Item.def_loc def)
@@ -876,10 +876,10 @@ let handle_codelens registry ({ textDocument; _ }: CodeLensParams.t) =
         Lsp_position.loc_translator ~rootdir textDocument.uri in
       Lsp_lens.lenses ~uri:textDocument.uri
         checked_doc.group doc.artifacts |>
-      List.rev_map begin fun Lsp_lens.{ position; element; cu_name } ->
+      List.rev_map begin fun Lsp_lens.{ position; element; cu_path } ->
         let ref_count =
           List.length @@
-          Lsp_references.locations ~doc loc_translator ?cu_name element
+          Lsp_references.locations ~doc loc_translator ?cu_path element
             checked_doc.artifacts.references
         in
         let range = Range.create ~end_:position ~start:position in
