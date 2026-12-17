@@ -66,6 +66,8 @@ An LSP client such as Visual Studio Code may configure projects that have no con
 
 Visual Studio Code decodes files according to its **files.encoding** setting before sending them to the server: analyses of files that are not plain UTF-8 are only shared with the server when **--encoding** gives that same encoding.
 
+Without **--client-settings** or **--encoding**, the settings and encoding that the LSP server saved in `_superbol/client-settings.json' at the root of the project are used, if any.  There are none for a server started with **--storage-directory**.
+
 Options such as **--dialect**, **--conf**, **--source-format**, **-I**, **--ext**, **-D**, **--recovery** or **--silence** override the project configuration; analyses obtained with them are cached separately, and are not shared with the LSP server.
 
 A file that cannot be analyzed (e.g. because it cannot be read) is reported, and the remaining files are analyzed all the same.  The exit status is then at least 2; it is odd whenever some analyzed file holds errors, unless **--no-error-status** is given.
@@ -90,7 +92,7 @@ Where options are:
 
 * :code:`--batch-size K` or :code:`-n K`   With **--jobs**, process files in batches of K, each in a process of its own (default: the size that splits files into as many batches as there are jobs, up to 25)
 
-* :code:`--client-settings JSON`   Configure projects that have no `superbol.toml' file as an LSP server does when its client sends these settings of the `superbol.cobol' section (e.g. `{"dialect": "ibm"}')
+* :code:`--client-settings JSON`   Configure projects that have no `superbol.toml' file as an LSP server does when its client sends these settings of the `superbol.cobol' section (e.g. `{"dialect": "ibm"}'), instead of those it last sent for each project
 
 * :code:`--conf CONF_FILE`   Set the configuration file to be used
 
@@ -414,6 +416,8 @@ Start a Model Context Protocol (MCP) server on the standard input and output, th
 
 Searching symbols and listing problems only cover the files whose analysis SuperBOL has cached, e.g. by its Visual Studio Code extension, or with **superbol-free cache analyze**; options that pertain to caches and settings should be the same as for these, for the MCP server to find their analyses.
 
+Without **--client-settings** or **--encoding**, the server uses the settings and encoding that the LSP server saved in `_superbol/client-settings.json' in each workspace folder, if any. There are none for a server started with **--storage-directory**.
+
 **USAGE**
 ::
   
@@ -424,7 +428,7 @@ Where options are:
 
 * :code:`--caching`   Enable caching (enabled by default)
 
-* :code:`--client-settings JSON`   Configure projects that have no `superbol.toml' file as Visual Studio Code does with these settings of its `superbol.cobol' section (e.g. `{"dialect": "ibm"}')
+* :code:`--client-settings JSON`   Configure projects that have no `superbol.toml' file as Visual Studio Code does with these settings of its `superbol.cobol' section (e.g. `{"dialect": "ibm"}'), instead of those it last used for each project
 
 * :code:`--encoding ENCODING`   Decode files as Visual Studio Code does with this value of its `files.encoding' setting (e.g. `windows1252', `cp850').  Files are read as they are by default, or (with a warning listing the supported encodings) if ENCODING is not supported
 

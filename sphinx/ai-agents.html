@@ -7,8 +7,8 @@
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Tools for AI Agents &mdash; superbol-studio-oss master
- (014e898
-) (2026/12/17 09:39) documentation</title>
+ (615a372
+) (2026/12/17 10:05) documentation</title>
       <link rel="stylesheet" type="text/css" href="_static/pygments.css?v=beddf052" />
       <link rel="stylesheet" type="text/css" href="_static/css/theme.css?v=98b44b8a" />
       <link rel="stylesheet" type="text/css" href="_static/css/fixes.css" />
@@ -16,7 +16,7 @@
   
       <script src="_static/jquery.js?v=958b65b0"></script>
       <script src="_static/_sphinx_javascript_frameworks_compat.js?v=2cd50e6c"></script>
-      <script src="_static/documentation_options.js?v=718c0466"></script>
+      <script src="_static/documentation_options.js?v=41fa323a"></script>
       <script src="_static/doctools.js?v=9bcbadda"></script>
       <script src="_static/sphinx_highlight.js?v=dc90522c"></script>
     <script src="_static/js/theme.js"></script>
@@ -137,7 +137,7 @@ in prompts: <code class="code docutils literal notranslate"><span class="pre">#c
 (MCP) server that provides the same tools on its standard input and output.
 The <code class="code docutils literal notranslate"><span class="pre">superbol-free</span></code> executable is built along with the LSP server; the
 Visual Studio Code extension also ships it, in the <code class="file docutils literal notranslate"><span class="pre">_dist</span></code> directory of
-the installed extension (e.g. <code class="file docutils literal notranslate"><span class="pre">superbol-free-linux-x64</span></code>).</p>
+the installed extension (e.g. <code class="file docutils literal notranslate"><span class="pre">superbol-linux-x64</span></code>).</p>
 <p>Agents start the server themselves, from the root directory of the workspace
 by default.  For instance, with Claude Code:</p>
 <div class="highlight-shell notranslate"><div class="highlight"><pre><span></span>claude<span class="w"> </span>mcp<span class="w"> </span>add<span class="w"> </span>superbol<span class="w"> </span>--<span class="w"> </span>superbol-free<span class="w"> </span>mcp
@@ -165,10 +165,22 @@ this value of its <code class="code docutils literal notranslate"><span class="p
 </ul>
 <p>Symbol search and problems only cover the files whose analysis SuperBOL has
 cached: those that the Visual Studio Code extension has analyzed, or that
-<code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span> <span class="pre">--walk-project</span></code> analyzes.  For the MCP server
-to find these analyses, give it the same <code class="code docutils literal notranslate"><span class="pre">--storage-directory</span></code>,
-<code class="code docutils literal notranslate"><span class="pre">--client-settings</span></code>, and <code class="code docutils literal notranslate"><span class="pre">--encoding</span></code> options.  The server stores
-the analyses of the files its tools open, but never rewrites caches as a
+<code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span> <span class="pre">--walk-project</span></code> analyzes.  The MCP server only
+finds these analyses if it uses the same settings and encoding.  There is
+nothing to do for this in workspaces opened with Visual Studio Code: the
+language server saves the <code class="code docutils literal notranslate"><span class="pre">superbol.cobol</span></code> settings and the encoding that
+the editor uses, including those from user settings, in
+<code class="file docutils literal notranslate"><span class="pre">_superbol/client-settings.json</span></code> in each workspace folder.
+<code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">mcp</span></code> and <code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span></code> use them when they
+are not given <code class="code docutils literal notranslate"><span class="pre">--client-settings</span></code> or <code class="code docutils literal notranslate"><span class="pre">--encoding</span></code>.  They read this
+file when they start: restart the MCP server after changing settings.  As
+usual, the COBOL settings of a <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> file take precedence.</p>
+<p>Caches that are not in the project (setting
+<code class="code docutils literal notranslate"><span class="pre">superbol.cacheInGlobalStorage</span></code>) need the same
+<code class="code docutils literal notranslate"><span class="pre">--storage-directory</span></code> option.  The language server does not save settings
+in the project either in this case: also give <code class="code docutils literal notranslate"><span class="pre">--client-settings</span></code> and
+<code class="code docutils literal notranslate"><span class="pre">--encoding</span></code> the values that the editor uses.</p>
+<p>The server stores the analyses of the files its tools open, but never rewrites caches as a
 whole, so that it can run along with an editor.  Their outputs tell how many
 of the COBOL programs of the workspace they cover (copybooks being covered
 through the programs that include them), and how to analyze the others, so
@@ -181,8 +193,10 @@ checked as part of the analyzed programs that include them.</p>
 not found, or <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> is invalid), SuperBOL uses other settings
 instead.  The outputs of the tools then start with a warning that tells why, as
 results may be wrong.  The MCP server reloads <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> whenever it
-changes; only changes to its own options take a restart.</p>
-<p>In a workspace that has no <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code> file, give
+changes; only changes to its own options, or to the settings saved by the
+editor, take a restart.</p>
+<p>Without Visual Studio Code, in a workspace that has no <code class="file docutils literal notranslate"><span class="pre">superbol.toml</span></code>
+file, give
 <code class="code docutils literal notranslate"><span class="pre">superbol-free</span> <span class="pre">cache</span> <span class="pre">analyze</span></code> the root directory of the workspace with
 <code class="code docutils literal notranslate"><span class="pre">--project-root</span></code>: otherwise, it considers the directory of each file as
 the root of a separate project, and the MCP server does not find their

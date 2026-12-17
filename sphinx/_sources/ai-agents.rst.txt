@@ -29,7 +29,7 @@ For other agents, :code:`superbol-free mcp` runs a `Model Context Protocol`_
 (MCP) server that provides the same tools on its standard input and output.
 The :code:`superbol-free` executable is built along with the LSP server; the
 Visual Studio Code extension also ships it, in the :file:`_dist` directory of
-the installed extension (e.g. :file:`superbol-free-linux-x64`).
+the installed extension (e.g. :file:`superbol-linux-x64`).
 
 Agents start the server themselves, from the root directory of the workspace
 by default.  For instance, with Claude Code:
@@ -62,10 +62,24 @@ The server takes the following options:
 
 Symbol search and problems only cover the files whose analysis SuperBOL has
 cached: those that the Visual Studio Code extension has analyzed, or that
-:code:`superbol-free cache analyze --walk-project` analyzes.  For the MCP server
-to find these analyses, give it the same :code:`--storage-directory`,
-:code:`--client-settings`, and :code:`--encoding` options.  The server stores
-the analyses of the files its tools open, but never rewrites caches as a
+:code:`superbol-free cache analyze --walk-project` analyzes.  The MCP server only
+finds these analyses if it uses the same settings and encoding.  There is
+nothing to do for this in workspaces opened with Visual Studio Code: the
+language server saves the :code:`superbol.cobol` settings and the encoding that
+the editor uses, including those from user settings, in
+:file:`_superbol/client-settings.json` in each workspace folder.
+:code:`superbol-free mcp` and :code:`superbol-free cache analyze` use them when they
+are not given :code:`--client-settings` or :code:`--encoding`.  They read this
+file when they start: restart the MCP server after changing settings.  As
+usual, the COBOL settings of a :file:`superbol.toml` file take precedence.
+
+Caches that are not in the project (setting
+:code:`superbol.cacheInGlobalStorage`) need the same
+:code:`--storage-directory` option.  The language server does not save settings
+in the project either in this case: also give :code:`--client-settings` and
+:code:`--encoding` the values that the editor uses.
+
+The server stores the analyses of the files its tools open, but never rewrites caches as a
 whole, so that it can run along with an editor.  Their outputs tell how many
 of the COBOL programs of the workspace they cover (copybooks being covered
 through the programs that include them), and how to analyze the others, so
@@ -80,9 +94,11 @@ When some settings cannot be applied (e.g. the configuration of the dialect is
 not found, or :file:`superbol.toml` is invalid), SuperBOL uses other settings
 instead.  The outputs of the tools then start with a warning that tells why, as
 results may be wrong.  The MCP server reloads :file:`superbol.toml` whenever it
-changes; only changes to its own options take a restart.
+changes; only changes to its own options, or to the settings saved by the
+editor, take a restart.
 
-In a workspace that has no :file:`superbol.toml` file, give
+Without Visual Studio Code, in a workspace that has no :file:`superbol.toml`
+file, give
 :code:`superbol-free cache analyze` the root directory of the workspace with
 :code:`--project-root`: otherwise, it considers the directory of each file as
 the root of a separate project, and the MCP server does not find their
