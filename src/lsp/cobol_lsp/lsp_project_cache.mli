@@ -92,6 +92,18 @@ val workspace_symbols
   -> Lsp_project.t
   -> (Lsp.Uri.t * Lsp_workspace_symbols.t) Seq.t
 
+(** {2 Workspace links} *)
+
+(** [workspace_links ~params ~except project] retrieves the links of the source
+    files of [project] that are held in its cache, with their (absolute) names,
+    except for files whose name satisfies [except], as {!workspace_symbols}
+    does for symbols.  Results are memoized likewise. *)
+val workspace_links
+  : params: params
+  -> except: (string -> bool)
+  -> Lsp_project.t
+  -> (string * Lsp_workspace_links.t) Seq.t
+
 (** {2 Coverage} *)
 
 (** [coverage ~params ~except project] counts the source files of [project]

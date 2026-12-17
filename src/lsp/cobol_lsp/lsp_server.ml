@@ -1113,6 +1113,29 @@ let workspace_symbols ({ projects; docs; params; _ } as registry) ~query ~limit 
   Seq.append (List.to_seq open_docs) cached_docs
 
 
+let workspace_links ({ projects; docs; params; _ } as registry) =
+  (* Links of open documents are computed from their current contents. *)
+  let open_docs =
+    URIMap.fold begin fun uri (Lsp_document.{ project; artifacts; _ } as doc)
+      acc ->
+      match Lsp_document.checked doc with
+      | { ptree; _ } ->
+          let filename = Lsp_utils.path_of_uri uri in
+          let rootdir = Lsp_project.(string_of_rootdir @@ rootdir project) in
+          (filename,
+           Lsp_workspace_links.of_analysis ~rootdir ~filename
+             ~pplog:artifacts.pplog ptree) :: acc
+      | exception Lsp_document.(Unparseable _ | Copybook _) ->
+          acc
+    end docs []
+  in
+  let cached_docs =
+    Lsp_project.SET.to_seq projects |>
+    Seq.flat_map (Lsp_project_cache.workspace_links ~params
+                    ~except:(is_open_file registry))
+  in
+  List.rev_append open_docs (List.of_seq cached_docs)
+
 let workspace_coverage ({ projects; docs; params; _ } as registry) =
   (* Open documents count as analyzed, unless they are copybooks. *)
   let open_programs =

@@ -111,11 +111,16 @@ let pp_example_of ppf (picture: Cobol_data.Picture.t) =
 
   with Invalid_argument _ -> ()
 
-let pp_usage: usage Pretty.printer =
+(* How to print COBOL code. *)
+type code = { code: 'a. 'a Fmt.t -> 'a Fmt.t }
+
+(* [pp_usage_with ~code ~examples] prints usages with [code] for COBOL code, and
+   examples of values if [examples] holds. *)
+let pp_usage_with ~code:{ code } ~examples : usage Pretty.printer =
   let pp_usage_with_picture ppf name (picture: Cobol_data.Picture.t) =
-    pp_cobol_block Fmt.(any "PIC " ++ Cobol_data.Picture.pp_picture_symbols ++ sp ++
-                        any "USAGE " ++ any name) ppf picture.pic;
-    pp_example_of ppf picture
+    code Fmt.(any "PIC " ++ Cobol_data.Picture.pp_picture_symbols ++ sp ++
+              any "USAGE " ++ any name) ppf picture.pic;
+    if examples then pp_example_of ppf picture
   and pp_width_tag ppf tag =
     Fmt.int ppf @@
     match tag with `W16 -> 16 | `W32 -> 32 | `W34 -> 34 | `W64 -> 64 | `W128 -> 128
@@ -125,7 +130,7 @@ let pp_usage: usage Pretty.printer =
     | Some picture ->
         pp_usage_with_picture ppf name picture
     | None ->
-        pp_cobol_block
+        code
           Fmt.(any "USAGE " ++ any name ++
                any (if signed then " SIGNED" else " UNSIGNED")) ppf ()
   in
@@ -186,6 +191,8 @@ let pp_usage: usage Pretty.printer =
         Pretty.print ppf "Pointer"
     | Program_pointer _ ->
         Pretty.print ppf "Program pointer"
+
+let pp_usage = pp_usage_with ~code:{ code = pp_cobol_block } ~examples:true
 
 (* table range/span *)
 
@@ -422,3 +429,66 @@ let pp_memory_info ppf def =
     in
     Fmt.pf ppf "@,- %a %a" pp_item_size def (pp_position_in record) (def_offset def);
     pp_redefinition_info ppf def
+
+(* Plain text descriptions, for language models: what the definition does not
+   say, or says in a way that takes reading around it (enclosing section and
+   table, resolved PICTURE and USAGE). *)
+
+let pp_usage_plain = pp_usage_with ~code:{ code = Fun.id } ~examples:false
+
+let pp_storage_plain ppf = function
+  | Working_storage ->
+      Fmt.pf ppf "In WORKING-STORAGE SECTION"
+  | Local_storage ->
+      Fmt.pf ppf "In LOCAL-STORAGE SECTION"
+  | Linkage ->
+      Fmt.pf ppf "In LINKAGE SECTION (shared with the caller of the program)"
+  | Generic_file { file_name; _ } ->
+      Fmt.pf ppf "In a record of file %s" ~&file_name
+  | Sort_merge_file { file_name } ->
+      Fmt.pf ppf "In a record of sort-merge file %s" ~&file_name
+
+let pp_qualname_plain ppf qn =
+  Fmt.pf ppf "`%s`" @@ Pretty.to_string "@[<h>%a@]" Cobol_ptree.pp_qualname qn
+
+let pp_field_plain ppf (field: field_definition) =
+  if field.field_has_definition_issues then
+    Fmt.pf ppf "@,- Layout unknown, due to issues in the definition"
+  else begin
+    match field.field_layout with
+    | Elementary_field { usage; _ } ->
+        Fmt.pf ppf "@,- @[<h>%a@]" pp_usage_plain usage
+    | Struct_field { subfields } ->
+        let n = List.length (NEL.to_list subfields) in
+        Fmt.pf ppf "@,- Group of %d subfield%s" n (if n > 1 then "s" else "")
+  end;
+  Option.iter (Fmt.pf ppf "@,- Redefines %a" pp_qualname_plain)
+    (Option.map (~&) field.field_redefines)
+
+let pp_plain_description ppf def =
+  Fmt.pf ppf "@,- %a" pp_storage_plain
+    (Cobol_data.Item.def_record def).record_storage;
+  begin match def with
+    | Data_field { def; table_def; _ } ->
+        Option.iter begin fun table ->
+          Fmt.pf ppf "@,- @[<h>%a@]" pp_span ~&table.table_range.range_span
+        end table_def;
+        pp_field_plain ppf ~&def
+    | Data_renaming { def; _ } ->
+        if not ~&def.renaming_has_definition_issues then begin
+          match ~&def.renaming_layout with
+          | Renamed_elementary { usage } ->
+              Fmt.pf ppf "@,- @[<h>%a@]" pp_usage_plain usage
+          | Renamed_struct { subfields } ->
+              let n = List.length (NEL.to_list subfields) in
+              Fmt.pf ppf "@,- Group of %d subfield%s" n (if n > 1 then "s" else "")
+        end
+    | Data_condition { field; _ } ->
+        Option.iter (Fmt.pf ppf "@,- Condition on %a" pp_qualname_plain)
+          (Option.map (~&) ~&field.field_qualname);
+        pp_field_plain ppf ~&field
+    | Table_index { table; _ } ->
+        Option.iter (Fmt.pf ppf "@,- Index of table %a" pp_qualname_plain)
+          (Option.map (~&) ~&(~&table.table_field).field_qualname)
+  end;
+  pp_memory_info ppf def

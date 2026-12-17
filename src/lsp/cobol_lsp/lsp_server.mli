@@ -112,6 +112,14 @@ val open_from_disk
 val is_open_file
   : t -> string -> bool
 
+(** [workspace_links registry] gives the links of the open documents, and of
+    the source files of the projects whose links are cached (see
+    {!Lsp_project_cache.workspace_links}), with their absolute names.  As with
+    {!workspace_symbols}, files that are neither open nor analyzed are left
+    out. *)
+val workspace_links
+  : t -> (string * Lsp_workspace_links.t) list
+
 (** [workspace_coverage registry] counts the COBOL source files of the
     workspace that are not copybooks, and those of them that are analyzed: open
     documents, and files whose symbols are held in the cache of their project

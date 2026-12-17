@@ -69,6 +69,11 @@ val is_in_src
 
 (* --- *)
 
+(** [pseudo_normalized_path ~rootdir filename] is [filename] if it is absolute,
+    or else [filename] relative to [rootdir], with leading [./] components
+    removed.  Suitable for file names found in source locations. *)
+val pseudo_normalized_path: rootdir:string -> string -> string
+
 type translator =
   {
     location_of_srcloc: Cobol_common.Srcloc.srcloc -> Lsp.Types.Location.t;

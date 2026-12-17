@@ -186,7 +186,9 @@ let open_doc env uri =
     find_doc env.registry uri
   end
 
-let checked_doc env uri =
+(** [analyzed_doc env uri] is the document at [uri], with its analysis, or
+    [`Copybook] if it is a copybook. *)
+let analyzed_doc env uri =
   let registry = env.registry in
   match
     match find_doc registry uri with
@@ -197,12 +199,50 @@ let checked_doc env uri =
       fail "Unable to analyze %s." (display_path registry uri)
   | Some doc ->
       match LSP.Document.checked doc with
-      | checked -> doc, checked
+      | checked -> `Program (doc, checked)
       | exception LSP.Document.Copybook _ ->
-          fail "%s is a copybook: it is only analyzed as part of the programs \
-                that include it." (display_path registry uri)
+          `Copybook
       | exception LSP.Document.Unparseable _ ->
           fail "%s could not be parsed." (display_path registry uri)
+
+let checked_doc env uri =
+  match analyzed_doc env uri with
+  | `Program doc_n_checked ->
+      doc_n_checked
+  | `Copybook ->
+      fail "%s is a copybook: it is only analyzed as part of the programs that \
+            include it." (display_path env.registry uri)
+
+(** [source_line env] gives the text of line [n] (0-based) of the file at a
+    given URI: its contents as open, or else as on disk. *)
+let source_line env =
+  let files = Hashtbl.create 3 in
+  let lines_of uri =
+    let path = LSP.Utils.path_of_uri uri in
+    match Hashtbl.find_opt files path with
+    | Some lines -> lines
+    | None ->
+        let text =
+          match find_doc env.registry uri with
+          | Some doc ->
+              Lsp.Text_document.text doc.textdoc
+          | None ->
+              try
+                match LSP.Project.SET.for_ ~uri env.registry.projects with
+                | project -> LSP.Project.read_source project path
+                | exception Not_found -> LSP.Platform.record.read_text_file path
+              with Sys_error _ -> ""
+        in
+        let lines = Array.of_list (String.split_on_char '\n' text) in
+        Hashtbl.add files path lines;
+        lines
+  in
+  fun uri n ->
+    let lines = lines_of uri in
+    if n < 0 || n >= Array.length lines then "" else
+      let line = String.trim lines.(n) in
+      if String.length line <= 160 then line
+      else String.sub line 0 157 ^ "..."
 
 (* --- Definitions --- *)
 
@@ -225,9 +265,10 @@ let file_path_property ?default () =
         default
 
 (* Tools on a single file default to the one of the active editor, if any. *)
-let single_file_schema ~with_editor properties =
+let single_file_schema ~with_editor ?(required = []) properties =
   if with_editor
-  then schema (file_path_property () ~default:"the file shown in the \
-                                               active editor"
-               :: properties)
-  else schema ~required:[file_path_arg] (file_path_property () :: properties)
+  then schema ~required (file_path_property () ~default:"the file shown in \
+                                                         the active editor"
+                         :: properties)
+  else schema ~required:(file_path_arg :: required)
+      (file_path_property () :: properties)

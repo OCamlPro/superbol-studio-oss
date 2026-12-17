@@ -322,66 +322,6 @@ let handle_find_procedure registry params =
 (** {3 Definitions} *)
 
 
-let focus_on_name_in_defintions = true
-
-let find_cu_data_definition Lsp_position.{ location_of; location_of_srcloc }
-    ?(allow_notifications = true)
-    (qn: Cobol_ptree.qualname) (cu: Cobol_unit.Types.cobol_unit) =
-  match Cobol_unit.Resolver_map.find qn cu.unit_data.data_items.named with
-  | Data_field { def = { loc; _ }; _ }
-  | Data_renaming { def = { loc; _ }; _ }
-  | Data_condition { def = { loc; _ }; _ }
-  | Table_index { table = { loc; _ }; _ }
-    when not focus_on_name_in_defintions ->
-      [location_of_srcloc loc]
-  | Data_field { def; _ } ->
-      Option.(to_list @@ map location_of ~&def.field_qualname)
-  | Data_renaming { def; _ } ->
-      [location_of ~&def.renaming_name]
-  | Data_condition { def; _ } ->
-      [location_of ~&def.condition_name_qualname]
-  | Table_index { qualname; _ } ->
-      [location_of qualname]
-  | exception Not_found
-  | exception Cobol_unit.Resolver_map.Ambiguous _
-    when not allow_notifications ->
-      []
-  | exception Not_found ->
-      (* Note: we keep that for ourselves for now as not all of the DATA DIV. is
-         analyzed. *)
-      (* Lsp_notify.unknown "data-name" qn; *)
-      []
-  | exception Cobol_unit.Resolver_map.Ambiguous (lazy matching_qualnames) ->
-      Lsp_notify.ambiguous "data-name" qn ~matching_qualnames;
-      []
-
-let find_cu_proc_definition
-    Lsp_position.{ location_of; _ }
-    ?(allow_notifications = true)
-    ?(enclosing_section: Cobol_unit.Types.section option)
-    (qn: Cobol_ptree.qualname) (cu: Cobol_unit.Types.cobol_unit) =
-  match Cobol_unit.Procedure.find ?enclosing_section qn cu.unit_procedure with
-  | Paragraph { payload = { paragraph_name = Some qn; _ }; _ }
-    when focus_on_name_in_defintions ->
-      [location_of qn]
-  | Section { payload = { section_name = Some n; _ } ; _ }
-    when focus_on_name_in_defintions ->
-      [location_of n]
-  | Paragraph p ->
-      [location_of p]
-  | Section p ->
-      [location_of p]
-  | exception Not_found
-  | exception Cobol_unit.Resolver_map.Ambiguous _
-    when not allow_notifications ->
-      []
-  | exception Not_found ->
-      Lsp_notify.unknown "procedure-name" qn;
-      []
-  | exception Cobol_unit.Resolver_map.Ambiguous (lazy matching_qualnames) ->
-      Lsp_notify.ambiguous "procedure-name" qn ~matching_qualnames;
-      []
-
 let find_definitions ?allow_notifications loc_translator
     ?cu_path element_at_pos group =
   let[@local] with_cu f =
@@ -394,12 +334,12 @@ let find_definitions ?allow_notifications loc_translator
   match element_at_pos with
   | Data_item { full_qn = Some qn; _ } | Data_full_name qn | Data_name qn ->
       with_cu @@
-      find_cu_data_definition loc_translator ?allow_notifications qn
+      Lsp_references.data_definition loc_translator ?allow_notifications qn
   | Data_item { full_qn = None; item_loc } ->
       [loc_translator.location_of_srcloc item_loc]
   | Proc_name { qn; enclosing_section } ->
       with_cu @@
-      find_cu_proc_definition loc_translator ?allow_notifications qn
+      Lsp_references.proc_definition loc_translator ?allow_notifications qn
         ?enclosing_section
   | Preproc_or_compilation_variable_ref
       { def = Compilation_var { src = Source_location loc; _ }

@@ -254,6 +254,9 @@ let analyze_located_for_lsp
         let label = Superbol_project.relative_path_for ~filename project in
         Cobol_lsp.Workspace_symbols.store_for_analysis cache ~keys ~filename
           ~label ~fresh:(not hit) analysis;
+        Cobol_lsp.Workspace_links.store_for_analysis cache ~keys ~filename
+          ~rootdir:Superbol_project.(string_of_rootdir @@ rootdir project)
+          ~label ~fresh:(not hit) analysis;
         CACHED_DIAGS.store_for_analysis cache ~keys ~label
           ~fresh:(not hit) analysis;
         res

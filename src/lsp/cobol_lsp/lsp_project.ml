@@ -145,6 +145,9 @@ let for_ ~rootdir ~layout =
 let in_existing_dir dirname ~layout =
   for_ ~rootdir:(Superbol_project.rootdir_at ~dirname) ~layout
 
+let read_source project filename =
+  Superbol_project.read_source ~platform:Lsp_platform.record project filename
+
 let copybook_lookup_config_for ~uri project =
   Superbol_project.copybook_lookup_config_for ~filename:(Lsp_utils.path_of_uri uri)
     project
