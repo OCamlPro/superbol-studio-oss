@@ -1992,8 +1992,8 @@ let column_position :=
 
 let alignment [@default AlignLeft] :=
   | LEFT?;  {AlignLeft}
-  | CENTER; {AlignRight}
-  | RIGHT;  {AlignCenter}
+  | CENTER; {AlignCenter}
+  | RIGHT;  {AlignRight}
 
 source_clause:
  | mr(SOURCE IS? | SOURCES ARE? {})
