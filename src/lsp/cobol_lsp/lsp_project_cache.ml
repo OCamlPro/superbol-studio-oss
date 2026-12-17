@@ -68,9 +68,10 @@ let document_keys ~project ~filename ~contents ~language_id =
     ANALYSIS.slot ~label:"lsp-document" keys
   end (ANALYSIS.keys ~overrides ~filename ~contents project)
 
-(* --- Memoized symbols --- *)
+(* --- Memoized symbols and links --- *)
 
 let symbols_memo = CACHE_QUERIES.memo ~lookup:Lsp_workspace_symbols.lookup
+let links_memo = CACHE_QUERIES.memo ~lookup:Lsp_workspace_links.lookup
 
 (* --- Saving --- *)
 
@@ -115,8 +116,12 @@ let store_document ~cache ~project ~with_semantic_tokens doc =
           Option.iter (SEMTOKS.store cache ~keys ~label:filename) semtoks;
           Lsp_workspace_symbols.store_for_analysis cache ~keys ~label:filename
             ~filename:absolute ~fresh:(Option.is_some witnesses) analysis;
+          Lsp_workspace_links.store_for_analysis cache ~keys ~label:filename
+            ~rootdir:(Lsp_project.string_of_rootdir project.rootdir)
+            ~filename:absolute ~fresh:(Option.is_some witnesses) analysis;
           (* So that a miss remembered for the file does not outlive them. *)
           CACHE_QUERIES.forget symbols_memo ~filename:absolute;
+          CACHE_QUERIES.forget links_memo ~filename:absolute;
           CACHED_DIAGS.store_for_analysis cache ~keys ~label:filename
             ~fresh:(Option.is_some witnesses) analysis;
           Some filename
@@ -279,6 +284,12 @@ let workspace_symbols ~params:{ config; _ } ~except project =
     ~cache:(cache_for ~config ~rootdir:(Lsp_project.rootdir project))
     ~layout:config.lsp_project_layout |>
   Seq.map (fun (filename, symbols) -> Lsp.Uri.of_path filename, symbols)
+
+let workspace_links ~params:{ config; _ } ~except project =
+  CACHE_QUERIES.cached_data links_memo project ~except
+    ~platform:Lsp_platform.record
+    ~cache:(cache_for ~config ~rootdir:(Lsp_project.rootdir project))
+    ~layout:config.lsp_project_layout
 
 let coverage ~params:{ config; _ } ~except project =
   CACHE_QUERIES.coverage symbols_memo project ~except

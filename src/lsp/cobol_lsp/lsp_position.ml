@@ -118,16 +118,19 @@ type translator =
     location_of: 'x. 'x with_loc -> Location.t;
   }
 
-let pseudo_normalized_uri ~rootdir filename =
-  let filename =
-    let prefix = EzFile.current_dir_name // "" in
-    if EzFile.is_absolute filename
-    then filename
-    else rootdir // match EzString.chop_prefix ~prefix filename with
-      | None -> filename
-      | Some x -> x
+let pseudo_normalized_path ~rootdir filename =
+  let prefix = EzFile.current_dir_name // "" in
+  let rec chop_dot f =
+    match EzString.chop_prefix ~prefix f with
+    | None -> f
+    | Some f -> chop_dot f
   in
-  Lsp.Uri.of_path filename
+  if EzFile.is_absolute filename
+  then filename
+  else rootdir // chop_dot filename
+
+let pseudo_normalized_uri ~rootdir filename =
+  Lsp.Uri.of_path (pseudo_normalized_path ~rootdir filename)
 
 let location_of_srcloc ?(focus_on_main_doc = false) ~rootdir ~uri loc =
   let project_srcloc =

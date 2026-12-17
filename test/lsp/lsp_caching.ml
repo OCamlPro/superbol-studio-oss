@@ -570,13 +570,13 @@ let%expect_test "storing a new version reclaims the previous one" =
   let projdir = setup ~copybook_dirs:[".", "       01 X PIC X.\n"] () in
   ignore [%expect.output];
   show_cache_stats ~projdir;
-  [%expect {| entries: 5, values: 5 |}];
+  [%expect {| entries: 6, values: 6 |}];
   (* Edited between sessions: the new version is stored when opened... *)
   ignore (write ~projdir "prog.cob" (program ^ "      *> edited\n"));
   reopen_and_save ~projdir;
   ignore [%expect.output];
   show_cache_stats ~projdir;
-  [%expect {| entries: 5, values: 5 |}];
+  [%expect {| entries: 6, values: 6 |}];
   (* ... and the previous one is gone: reverting is a miss. *)
   ignore (write ~projdir "prog.cob" program);
   reopen ~projdir ();
@@ -609,7 +609,7 @@ let%expect_test "saving an edited document reclaims the previous version" =
   (* The analysis, LSP data, workspace symbols and diagnostics; no project
      yet. *)
   show_cache_stats ~projdir;
-  [%expect {| entries: 4, values: 4 |}];
+  [%expect {| entries: 5, values: 5 |}];
   reopen ~projdir ();
   report [%expect.output];
   [%expect {| restored from cache |}];
@@ -699,7 +699,7 @@ let%expect_test "`cache status --json' and `cache trim --json' report on the \
   List.iter (show_cache_json ~projdir) [at_root; within; as_root; trimmed];
   cleanup projdir;
   [%expect {|
-    root is project: true, cache: true, entries: 5, values: 5, non-empty: true
-    root is project: true, cache: true, entries: 5, values: 5, non-empty: true, items: 5 (prog.cob, project)
+    root is project: true, cache: true, entries: 6, values: 6, non-empty: true
+    root is project: true, cache: true, entries: 6, values: 6, non-empty: true, items: 6 (prog.cob, project)
     root is project: false, cache: true, entries: 0, values: 0, non-empty: false
-    root is project: true, cache: true, entries: 0, values: 0, non-empty: false, reclaimed: 5 |}];;
+    root is project: true, cache: true, entries: 0, values: 0, non-empty: false, reclaimed: 6 |}];;

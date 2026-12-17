@@ -87,6 +87,10 @@ val copybook_lookup_config_for
     given URI for [project] should be treated as a copybook. *)
 val detect_copybook: uri:Lsp.Uri.t -> ?contents:string -> t -> bool
 
+(** [read_source project filename] reads [filename] from disk, decoded as the
+    client would send it.  May raise [Sys_error]. *)
+val read_source: t -> string -> string
+
 (** {1 Cached representation} *)
 
 type cached
