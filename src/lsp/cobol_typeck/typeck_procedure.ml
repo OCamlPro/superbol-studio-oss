@@ -25,6 +25,8 @@ type output =
   {
     procedure: Cobol_unit.Types.procedure;
     references: Typeck_outputs.references_in_unit;
+    inherited_references:
+      Typeck_outputs.qualrefmap Cobol_unit.Collections.PATH_MAP.t;
   }
 
 let baseloc_of_qualname = Typeck_references.baseloc_of_qualname
@@ -310,7 +312,7 @@ let of_compilation_unit ~data_definitions cu' =
     procedure_of_compilation_unit ~data_definitions cu'
       ~refs:Typeck_references.empty_accumulator
   in
-  let { refs = references; diags; _ } =
+  let { refs = references; inherited_refs; diags; _ } =
     collect_references ~data_definitions ~refs procedure
   in
-  { procedure; references }, diags
+  { procedure; references; inherited_references = inherited_refs }, diags

@@ -27,6 +27,8 @@ module TYPES = struct
     {
       element_at_position: element_in_context option;
       enclosing_compilation_unit: Cobol_unit.Types.unit_path option;
+      (** unit that declares the element, when the latter is a global item of a
+          containing program *)
     }
   and element_in_context =
     | Data_name of
@@ -152,6 +154,7 @@ type acc =
   {
     elt: element_at_position;
     context: context;
+    unit: Cobol_unit.Types.cobol_unit option;
   }
 and context =
   | Data_decls
@@ -162,6 +165,7 @@ let init =
     elt = { element_at_position = None;
             enclosing_compilation_unit = None };
     context = Data_decls;                           (* does not really matter *)
+    unit = None;
   }
 
 let is_in_srcloc ~filename pos loc =
@@ -174,17 +178,30 @@ let ptree_element_at_position ~filename pos group =
       (fun acc -> { acc with context = prev_context })
   in
 
-  let on_data_full_name qn ({ elt; _ } as acc) =
+  (* Global items belong to the containing program that declares them. *)
+  let declaring_unit_path qn { elt; unit; _ } =
+    match Option.map (fun Cobol_unit.Types.{ unit_data; _ } ->
+        Cobol_unit.Data.find_binding qn unit_data) unit with
+    | Some (_, (Some _ as path)) -> path
+    | Some (_, None) | None
+    | exception (Not_found | Cobol_unit.Resolver_map.Ambiguous _) ->
+        elt.enclosing_compilation_unit
+  in
+
+  let on_data_full_name ?(given_qn: Cobol_ptree.qualname option) qn acc =
     { acc with
-      elt = { elt with element_at_position = Some (Data_full_name qn) } }
-  and on_data_name qn ({ elt; _ } as acc) =
+      elt = { element_at_position = Some (Data_full_name qn);
+              enclosing_compilation_unit =
+                declaring_unit_path (Option.value given_qn ~default:qn) acc } }
+  and on_data_name qn acc =
     { acc with
-      elt = { elt with element_at_position = Some (Data_name qn) } }
+      elt = { element_at_position = Some (Data_name qn);
+              enclosing_compilation_unit = declaring_unit_path qn acc } }
   and on_data_item ?full_qn item_loc ({ elt; _ } as acc) =
     let element = Data_item { full_qn; item_loc } in
     { acc with
       elt = { elt with element_at_position = Some element } }
-  and on_proc_name qn ({ elt; context } as acc) =
+  and on_proc_name qn ({ elt; context; _ } as acc) =
     let element_at_position = match context with
       | Data_decls ->
           Some (Proc_name { qn; enclosing_section = None })       (* unlikely *)
@@ -203,6 +220,7 @@ let ptree_element_at_position ~filename pos group =
       let path = Cobol_unit.Program.unit_path ~&cu in
       Visitor.do_children @@
       { acc with
+        unit = Some ~&cu;
         elt = { elt with enclosing_compilation_unit = Some path } }
 
     method! fold_data_definitions _ = enter_context Data_decls
@@ -244,6 +262,7 @@ let ptree_element_at_position ~filename pos group =
           (* keep the location of the name at [pos] (e.g, for hover ranges) *)
           Visitor.skip_children @@
           on_data_full_name Cobol_unit.Qual.(qual n (qual_of full_qn)) acc
+            ~given_qn:~&qn
 
     method! fold_record_reference { resolved_name; _ } acc =
       let qn = qualname_at_pos ~filename (Name resolved_name) pos in

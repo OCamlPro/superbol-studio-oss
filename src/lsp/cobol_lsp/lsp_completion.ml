@@ -150,7 +150,8 @@ let qualnames_proposal ~filename pos ~ptree group : typed_qualname list =
   match Lsp_lookup.last_cobol_unit_before_pos ~filename pos group with
   | None -> []
   | Some cu ->
-      cu.unit_data.data_items.list
+      List.rev_append (Cobol_unit.Data.visible_inherited_items cu.unit_data)
+        cu.unit_data.data_items.list
       |> List.filter_map begin fun d ->
         let (typ, is_group) = approx_type_of_datadef d in
         let typ = if is_group then Group else typ in

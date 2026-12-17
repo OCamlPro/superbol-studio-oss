@@ -13,19 +13,36 @@
 
 (** References to elements of documents. *)
 
+module TYPES: sig
+
+  type resolution_error =
+    | Unknown
+    | Ambiguous of Cobol_ptree.qualname Cobol_common.Basics.NEL.t
+    (** with the qualified names that match *)
+
+  (** Data item (or condition-name, renaming, table index) that a name
+      designates, with the path of the program that declares it: [cu], or a
+      program that contains [cu] for GLOBAL items.  References to the item are
+      recorded in the unit at that path. *)
+  type resolved_data =
+    {
+      data_full_qn: Cobol_ptree.qualname;
+      data_unit_path: Cobol_unit.Types.unit_path;
+    }
+
+end
+include module type of TYPES
+  with type resolution_error = TYPES.resolution_error
+   and type resolved_data = TYPES.resolved_data
+
 (** {1 Resolution of names} *)
 
-type resolution_error =
-  | Unknown
-  | Ambiguous of Cobol_ptree.qualname Cobol_common.Basics.NEL.t
-  (** with the qualified names that match *)
-
-(** [resolve_data_qn qn cu] gives the fully qualified name of the data item
-    (or condition-name, renaming, table index) of [cu] that [qn] designates. *)
+(** [resolve_data_qn qn cu] gives the data item that [qn] designates in [cu],
+    among those of [cu] and the GLOBAL items of the programs that contain it. *)
 val resolve_data_qn
   : Cobol_ptree.qualname
   -> Cobol_unit.Types.cobol_unit
-  -> (Cobol_ptree.qualname, resolution_error) result
+  -> (resolved_data, resolution_error) result
 
 (** [resolve_proc_qn ?enclosing_section qn cu] gives the fully qualified name of
     the paragraph or section of [cu] that [qn] designates, from
@@ -39,7 +56,8 @@ val resolve_proc_qn
 (** {1 Definitions} *)
 
 (** [data_definition loc_translator ?allow_notifications qn cu] gives the
-    location of the name in the definition of the data item [qn] of [cu].
+    location of the name in the definition of the data item [qn] of [cu], or of
+    a GLOBAL item of a program that contains [cu].
     Ambiguous names are reported to the client, unless [allow_notifications] is
     [false] (it is [true] by default). *)
 val data_definition

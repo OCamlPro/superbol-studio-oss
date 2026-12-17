@@ -15,11 +15,22 @@ open Cobol_common.Srcloc.INFIX
 open Lsp_imports
 open Lsp_lookup.TYPES
 
-(* --- Resolution of names --- *)
+module TYPES = struct
 
-type resolution_error =
-  | Unknown
-  | Ambiguous of Cobol_ptree.qualname Cobol_common.Basics.NEL.t
+  type resolution_error =
+    | Unknown
+    | Ambiguous of Cobol_ptree.qualname Cobol_common.Basics.NEL.t
+
+  type resolved_data =
+    {
+      data_full_qn: Cobol_ptree.qualname;
+      data_unit_path: Cobol_unit.Types.unit_path;
+    }
+
+end
+include TYPES
+
+(* --- Resolution of names --- *)
 
 let resolve ~lookup qn =
   try Ok (lookup qn) with
@@ -30,8 +41,10 @@ let resolve ~lookup qn =
 
 let resolve_data_qn qn (cu: Cobol_unit.Types.cobol_unit) =
   resolve qn ~lookup:begin fun qn ->
-    (Cobol_unit.Resolver_map.find_binding qn
-       cu.unit_data.data_items.named).full_qn
+    let binding, origin = Cobol_unit.Data.find_binding qn cu.unit_data in
+    { data_full_qn = binding.full_qn;
+      data_unit_path =
+        Option.value origin ~default:(Cobol_unit.Program.unit_path cu) }
   end
 
 let resolve_proc_qn ?enclosing_section qn (cu: Cobol_unit.Types.cobol_unit) =
@@ -51,6 +64,7 @@ let notify_resolution_error ~kind qn = function
       None
 
 let find_full_qn ~kind qn cu =
+  Option.map (fun { data_full_qn; _ } -> data_full_qn) @@
   notify_resolution_error ~kind qn @@ resolve_data_qn qn cu
 
 let find_proc_qn ~kind qn ?enclosing_section cu =
@@ -63,7 +77,7 @@ let focus_on_name_in_defintions = true
 let data_definition Lsp_position.{ location_of; location_of_srcloc }
     ?(allow_notifications = true)
     (qn: Cobol_ptree.qualname) (cu: Cobol_unit.Types.cobol_unit) =
-  match Cobol_unit.Resolver_map.find qn cu.unit_data.data_items.named with
+  match Cobol_unit.Data.find qn cu.unit_data with
   | Data_field { def = { loc; _ }; _ }
   | Data_renaming { def = { loc; _ }; _ }
   | Data_condition { def = { loc; _ }; _ }

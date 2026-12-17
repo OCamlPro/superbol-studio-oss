@@ -53,6 +53,8 @@ type references_acc =
   {
     current_section: Cobol_unit.Types.section option;
     refs: references_in_unit;
+    inherited_refs: qualrefmap Cobol_unit.Collections.PATH_MAP.t;
+    (** references to global items, by program that declares them *)
     diags: Typeck_diagnostics.t;
   }
 
@@ -86,6 +88,21 @@ let register_qualref qn ~loc refs =
 
 let register_data_qualref qn ~loc refs =
   { refs with data_refs = register_qualref qn ~loc refs.data_refs }
+
+let register_inherited_data_qualref qn ~from ~loc refs =
+  Cobol_unit.Collections.PATH_MAP.update from begin fun prev ->
+    Option.value prev ~default:Cobol_unit.Qual.MAP.empty |>
+    register_qualref qn ~loc |>
+    Option.some
+  end refs
+
+(** Assigns references to global items to the units that declare them. *)
+let assign_inherited_refs inherited_refs references =
+  Cobol_unit.Collections.PATH_MAP.fold begin fun path refs acc ->
+    let unit, unit_refs = Cobol_unit.Collections.MAP.find_by_path path acc in
+    let data_refs = merge_qualrefmaps unit_refs.data_refs refs in
+    Cobol_unit.Collections.MAP.add unit { unit_refs with data_refs } acc
+  end inherited_refs references
 
 let register_proc_qualref qn ~loc refs =
   { refs with proc_refs = register_qualref qn ~loc refs.proc_refs }

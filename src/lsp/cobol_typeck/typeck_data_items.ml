@@ -13,6 +13,7 @@
 
 (* [@@@warning "-32"] *)
 
+open EzCompat                                                    (* StringSet *)
 open Cobol_unit.Types
 open Cobol_data.Types
 open Cobol_common.Srcloc.TYPES
@@ -30,6 +31,7 @@ type output =
   {
     definitions: Cobol_unit.Types.data_definitions;
     references: Typeck_outputs.qualrefmap;
+    globals: Cobol_data.Types.data_definition Resolver_map.t;
   }
 
 (* --- *)
@@ -44,6 +46,8 @@ type acc =
     filler_count: int;
     definitions: Cobol_unit.Types.data_definitions;
     references: srcloc list Cobol_unit.Qual.MAP.t;
+    global_files: StringSet.t;
+    global_items: StringSet.t;                     (* at level 01 (or 77) *)
     data_config: Typeck_clauses.data_config;
     diags: Typeck_diagnostics.t;
   }
@@ -85,7 +89,7 @@ let name_of = Cobol_unit.Qual.name_of
 (* let qual_of = Cobol_unit.Qual.qual_of *)
 let requal = Cobol_unit.Qual.requal
 
-let init ~options ({ env_config = config }: unit_env) =
+let init ~options ~inherited ({ env_config = config }: unit_env) =
   {
     current_storage = Local_storage;                         (* dummy default *)
     current_qualification = None;
@@ -97,8 +101,11 @@ let init ~options ({ env_config = config }: unit_env) =
       {
         data_items = { named = Resolver_map.empty; list = [] };
         data_records = [];
+        data_inherited = inherited;
       };
     references = Cobol_unit.Qual.MAP.empty;
+    global_files = StringSet.empty;
+    global_items = StringSet.empty;
     data_config = {
       picture_config =
         {
@@ -120,12 +127,38 @@ let data_errors acc l = List.fold_left error acc l
 let data_error e = Typeck_diagnostics.Data_error e
 let data_warning w = Typeck_diagnostics.Data_warning w
 
-let result { definitions = { data_items; data_records };
-             references; diags; _ } : output * Typeck_diagnostics.t =
+(** Every item that is declared as GLOBAL, or is subordinate to one. *)
+let globals { definitions = { data_items; _ }; global_files; global_items; _ } =
+  let rec root qn = match Cobol_unit.Qual.qual_of qn with
+    | Some qn -> root qn
+    | None -> name_of qn
+  in
+  let is_global Resolver_map.{ full_qn; value } =
+    match (Cobol_data.Item.def_record value).record_storage with
+    | Generic_file { file_name; _ } | Sort_merge_file { file_name }
+      when StringSet.mem (String.uppercase_ascii ~&file_name) global_files ->
+        true
+    | _ ->
+        StringSet.mem (root full_qn) global_items
+  in
+  if StringSet.is_empty global_files && StringSet.is_empty global_items
+  then Resolver_map.empty
+  else
+    Resolver_map.fold data_items.named Resolver_map.empty
+      ~f:begin fun binding acc ->
+        if is_global binding
+        then Resolver_map.add binding.full_qn binding.value acc
+        else acc
+      end
+
+let result ({ definitions = { data_items; data_records; data_inherited };
+              references; diags; _ } as acc) : output * Typeck_diagnostics.t =
   { definitions =
       { data_items = { data_items with list = LIST.rev data_items.list };
-        data_records = LIST.rev data_records };
-    references },
+        data_records = LIST.rev data_records;
+        data_inherited };
+    references;
+    globals = globals acc },
   diags
 
 
@@ -288,7 +321,8 @@ let commit_record acc ~renamings (record_item: item_definition with_loc) =
   { acc with
     current_resolver_map = Resolver_map.empty;
     pending_conditions = [];
-    definitions = { data_items;
+    definitions = { acc.definitions with
+                    data_items;
                     data_records = record :: acc.definitions.data_records } }
 
 
@@ -976,6 +1010,24 @@ let file_storage Cobol_ptree.{ file_name; file_clauses; _ } acc =
 (* --- *)
 
 
+let register_global_file Cobol_ptree.{ file_name; file_clauses; _ } acc =
+  if Typeck_clauses.is_global_file file_clauses then
+    { acc with
+      global_files =
+        StringSet.add (String.uppercase_ascii ~&file_name) acc.global_files }
+  else acc
+
+let register_global_item Cobol_ptree.{ data_level; data_name; data_clauses } acc =
+  match data_name with
+  | Some { payload = DataName n; _ }
+    when (~&data_level = 1 || ~&data_level = 77) &&
+         Typeck_clauses.is_global_item data_clauses ->
+      { acc with
+        global_items =
+          StringSet.add (String.uppercase_ascii ~&n) acc.global_items }
+  | _ ->
+      acc
+
 let enter_section section acc =
   let acc = flush_item_stack acc in
   { acc with current_storage = section }
@@ -988,7 +1040,8 @@ let data_definitions_folder = object
 
   method! fold_file_descr file_descr acc =
     let file_storage, acc = file_storage file_descr acc in
-    Visitor.do_children @@ enter_section file_storage acc
+    Visitor.do_children @@ enter_section file_storage @@
+    register_global_file file_descr acc
   method! fold_working_storage_section _ acc =
     Visitor.do_children @@ enter_section Working_storage acc
   method! fold_local_storage_section _ acc =
@@ -1002,6 +1055,7 @@ let data_definitions_folder = object
   method! fold_screen_section _  = Visitor.skip
 
   method! fold_data_item' ({ payload = { data_level; _ }; _ } as item) acc =
+    let acc = register_global_item ~&item acc in
     Visitor.skip_children @@ match ~&data_level, acc.current_storage with
     | l, _ when 1 <= l && l <= 49 ->
         on_item ~at_level:~&data_level acc item                    (* regular *)
@@ -1038,8 +1092,8 @@ let data_definitions_folder = object
   (* TODO: fold_report_group_item' *)
 end
 
-let of_compilation_unit ~options env cu' =
-  init ~options env |>
+let of_compilation_unit ~options ~inherited env cu' =
+  init ~options ~inherited env |>
   Cobol_ptree.Visitor.fold_compilation_unit' data_definitions_folder cu' |>
   flush_item_stack |>
   result

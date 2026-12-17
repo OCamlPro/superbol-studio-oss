@@ -3,6 +3,7 @@
 ## [_] Next release
 
 ### Added
+- Support for `GLOBAL` data items and files: names used in nested programs are resolved to the items of the programs that contain them, notably for hover, completion, and lookups of definitions and references [#779](https://github.com/OCamlPro/superbol-studio-oss/pull/779)
 - Support for nested programs in diagnostics, code lenses, hover, and lookups of definitions and references [#778](https://github.com/OCamlPro/superbol-studio-oss/pull/778)
 - Count of the COBOL programs of the workspace that the symbol search (`#cobolSymbol`) and problems (`#cobolProblems`) tools for AI agents cover, so that agents can tell when results may be incomplete because some files have not been analyzed yet [#768](https://github.com/OCamlPro/superbol-studio-oss/pull/768)
 - Tools for AI agents in VS Code (e.g. Copilot in agent mode): outline of COBOL programs (`#cobolOutline`), symbol search (`#cobolSymbol`), problems (`#cobolProblems`), and project settings (`#cobolSettings`) [#763](https://github.com/OCamlPro/superbol-studio-oss/pull/763)
