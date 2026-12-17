@@ -49,3 +49,29 @@ let parse ?(parser_options = options ())
 
 let just_parse ?parser_options ?source_format ?copybooks ?filename contents =
   ignore @@ parse ?parser_options ?source_format ?copybooks ?filename contents
+
+(** [reparse contents] parses [contents], prints the resulting parse tree,
+    parses the printed program again, and compares both parse trees.  It
+    shows the diagnostics of the first parse, and shows the printed program
+    when the second parse fails or gives a different parse tree. *)
+let reparse ?(parser_options = options ())
+    ?source_format ?copybooks ?filename contents =
+  let output = parse ~parser_options ?source_format ?copybooks ?filename
+      contents in
+  Cobol_parser.Outputs.sink_result ~set_status:false ~ppf:Fmt.stdout
+    ~platform:Prog_common.platform output;
+  match output with
+  | { result = Only None; _ } ->
+      Pretty.out "Parse: Failure@."
+  | { result = Only Some cg; _ } ->
+      let printed =
+        Pretty.to_string "@[%a@]@." Cobol_ptree.pp_compilation_group cg in
+      match parse ~parser_options ~source_format:Cobol_config.(SF SFFree)
+              ~filename:"reparsed.cob" printed with
+      | { result = Only Some cg'; _ }
+        when Cobol_ptree.compare_compilation_group cg cg' = 0 ->
+          Pretty.out "Reparse: OK@."
+      | { result = Only Some _; _ } ->
+          Pretty.out "Reparse: Different:@\n%s" printed
+      | { result = Only None; _ } ->
+          Pretty.out "Reparse: Failure:@\n%s" printed
