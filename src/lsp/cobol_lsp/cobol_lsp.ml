@@ -29,6 +29,7 @@ end
 module Server = Lsp_server
 module Project = Lsp_project
 module Project_cache = Lsp_project_cache
+module Client_settings = Lsp_client_settings
 module Document = Lsp_document
 module Semtoks = Lsp_semtoks
 module Workspace_symbols = Lsp_workspace_symbols

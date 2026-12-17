@@ -114,7 +114,8 @@ let make_cmd ?extensions () =
     Project_args.client_settings () ~doc:
       "Configure projects that have no `superbol.toml' file as Visual Studio \
        Code does with these settings of its `superbol.cobol' section (e.g. \
-       `{\"dialect\": \"ibm\"}')"
+       `{\"dialect\": \"ibm\"}'), instead of those it last used for each \
+       project"
   and workspace = ref None in
   EZCMD.sub "mcp"
     (fun () ->
@@ -142,6 +143,11 @@ let make_cmd ?extensions () =
             extension, or with $(b,superbol-free cache analyze); options that \
             pertain to caches and settings should be the same as for these, \
             for the MCP server to find their analyses.";
+        `P "Without $(b,--client-settings) or $(b,--encoding), the server uses \
+            the settings and encoding that the LSP server saved in \
+            `_superbol/client-settings.json' in each workspace folder, if any. \
+            There are none for a server started with \
+            $(b,--storage-directory).";
       ];
     ]
 

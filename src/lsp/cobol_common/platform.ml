@@ -74,6 +74,12 @@ module TYPES = struct
         too (see {!FS.read_text_file_in_path}). *)
     mutable read_text_file_in_path:
       search_path:string list -> string -> (string * string) option;
+    (** [write_text_file filename contents] creates or replaces [filename], and
+        creates its directory if needed.  Other programs never see a partial
+        file.  Raises only [Sys_error]. *)
+    mutable write_text_file: string -> string -> unit;
+    (** Raises only [Sys_error] if the file cannot be removed. *)
+    mutable remove_file: string -> unit;
     mutable list_dir : string -> string list ;
     (** [stat_file ?follow path] describes [path], following symbolic links
         unless [follow] is [false] (defaults to [true]); [None] if [path] cannot
@@ -121,6 +127,14 @@ let innocuous = {
     Pretty.string_to (fun msg -> raise (Sys_error msg))
       "%s: Filesystem operations are unavailable" file
   end;
+  write_text_file = begin fun file _contents ->
+    Pretty.string_to (fun msg -> raise (Sys_error msg))
+      "%s: Filesystem operations are unavailable" file
+  end;
+  remove_file = begin fun file ->
+    Pretty.string_to (fun msg -> raise (Sys_error msg))
+      "%s: Filesystem operations are unavailable" file
+  end;
   (* Listing a directory that cannot be reached is not an error: a caller that
      records what a lookup path held simply records that it held nothing. *)
   list_dir = (fun _dir -> []);
@@ -154,6 +168,7 @@ let innocuous = {
 
 let copy ~dst ~src:{ verbosity; eprintf; error; getcwd; now; with_stdin;
                      read_text_file; read_text_file_in_path;
+                     write_text_file; remove_file;
                      list_dir; stat_file;
                      peek_channel_prefix;
                      mk_temp_dir; remove_dir;
@@ -167,6 +182,8 @@ let copy ~dst ~src:{ verbosity; eprintf; error; getcwd; now; with_stdin;
   dst.now <- now;
   dst.read_text_file <- read_text_file;
   dst.read_text_file_in_path <- read_text_file_in_path;
+  dst.write_text_file <- write_text_file;
+  dst.remove_file <- remove_file;
   dst.list_dir <- list_dir;
   dst.stat_file <- stat_file;
   dst.with_stdin <- with_stdin;
