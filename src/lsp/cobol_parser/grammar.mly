@@ -572,7 +572,7 @@ let program_mode :=
     { { prog_is_common = true;
         prog_kind = Some pk } }
   | pk = loc(program_kind);
-    { { prog_is_common = true;
+    { { prog_is_common = false;
         prog_kind = Some pk } }
 
 let program_kind :=
